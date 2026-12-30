@@ -8,10 +8,10 @@ For the detection method, map service pitfalls and design, read `web/CLAUDE.md` 
 | Step | State |
 |---|---|
 | 0. Git, submodule | done |
-| 0. Gradle project, empty app | waiting for Android Studio on the machine |
+| 0. Gradle project, empty app | done |
 | 1. Reference data | done |
-| 1. Shared contracts in Kotlin | to do |
-| 2. In parallel: `:core`, `:data`, `:render`, `:app` | to do |
+| 1. Shared contracts in Kotlin | done |
+| 2. In parallel: `:core`, `:data`, `:render`, `:app` | in progress |
 | 3. Assembly: first usable version | to do |
 | 4. In parallel: walk, exports, offline hikes, GPS and alerts | to do |
 | 5. Finish. 6. Signed APK | to do |
@@ -23,12 +23,27 @@ Update this table and the rest of this file with each step.
 | Task | Command |
 |---|---|
 | Fetch the submodule (new clone or worktree) | `git submodule update --init` |
+| Types and tests | `./gradlew check assembleDebug` |
+| Tests of `:core` only, a few seconds | `./gradlew :core:jvmTest` |
+| One test class | `./gradlew :core:jvmTest --tests '*ContractsTest'` |
+| Install on the phone or emulator | `./gradlew :app:installDebug` |
 | Record the reference data again (Docker, network) | `./tools/golden/run.sh` |
 
-## Planned modules
+`JAVA_HOME` and `ANDROID_HOME` must be set, see `README.md`.
 
-- `:core`: pure Kotlin, multiplatform so that iOS can reuse it. No Android or `java.*` import.
-- `:data`: network, GPX reading, storage. `:render`: OpenGL ES 3 scenes. `:app`: Compose, exports, GPS.
+## Modules
+
+`:app` -> `:render`, `:data` -> `:core`. `:render` and `:data` do not know each other.
+
+- `:core`: pure Kotlin, multiplatform so that iOS can reuse it. No Android or `java.*` import in `commonMain`.
+  `Types.kt` and `Sources.kt` are the shared contracts, `Config.kt` holds every threshold, `fixtureTrek()` is an
+  invented trek for tests and previews. `Golden` (in `jvmTest`) reads the reference data.
+- `:data`: network, GPX reading, storage. Implements `HeightSource` and `OsmSource`.
+- `:render`: OpenGL ES 3 scenes. `Contracts.kt` is what `:app` sees; its `SceneSource` is implemented in `:app` over `:data`.
+- `:app`: Compose, exports, GPS.
+
+Versions are in `gradle/libs.versions.toml`. `compileSdk` is 37.2 because Compose refuses 37.0; the target stays 37.
+Kotlin comes with AGP in Android modules: do not add the `kotlin-android` plugin.
 
 ## Decisions to respect
 
