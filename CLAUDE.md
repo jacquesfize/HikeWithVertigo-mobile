@@ -1,0 +1,62 @@
+# HikeWithVertigo for Android
+
+Native Kotlin port of the web app in `web/` (git submodule, **read only**: change it in its own repository).
+For the detection method, map service pitfalls and design, read `web/CLAUDE.md` first: it is not repeated here.
+
+## Status
+
+| Step | State |
+|---|---|
+| 0. Git, submodule | done |
+| 0. Gradle project, empty app | waiting for Android Studio on the machine |
+| 1. Reference data | done |
+| 1. Shared contracts in Kotlin | to do |
+| 2. In parallel: `:core`, `:data`, `:render`, `:app` | to do |
+| 3. Assembly: first usable version | to do |
+| 4. In parallel: walk, exports, offline hikes, GPS and alerts | to do |
+| 5. Finish. 6. Signed APK | to do |
+
+Update this table and the rest of this file with each step.
+
+## Commands
+
+| Task | Command |
+|---|---|
+| Fetch the submodule (new clone or worktree) | `git submodule update --init` |
+| Record the reference data again (Docker, network) | `./tools/golden/run.sh` |
+
+## Planned modules
+
+- `:core`: pure Kotlin, multiplatform so that iOS can reuse it. No Android or `java.*` import.
+- `:data`: network, GPX reading, storage. `:render`: OpenGL ES 3 scenes. `:app`: Compose, exports, GPS.
+
+## Decisions to respect
+
+- Android 8 (API 26) minimum, target API 37. Application id: `io.github.jacquesfize.hikewithvertigo`.
+- **F-Droid must stay possible**: no Google Play services, Firebase, tracking or closed-source library. Location uses `LocationManager`.
+- Detection gives the same result as the web app. All thresholds stay in one file, as in `web/src/core/config.ts`.
+- Never say a hike is safe, in the alerts either: having no alert guarantees nothing.
+- French (default) and English for every text.
+- Several hikes can be saved offline, on request only. OpenStreetMap tiles are never saved.
+- Alerts run in a foreground service started by the user. No permanent background location permission.
+- Requests must not reveal the route: only whole terrain blocks, standard tiles and 2 km squares.
+- Requests name the app (`HikeWithVertigo-Android/<version>`), with no personal contact and no `Referer`.
+
+## Reference data
+
+`testdata/dent-de-crolles/` holds what the web app computes, recorded by running its own code:
+
+- `gpx`, `osm`, `grids` (sizes) and `grids.f32` (little-endian floats, one grid after the other): the inputs;
+- `analysis`, `scored` (three presets, with the detail of each point), `equipment`: the expected results;
+- `terrain`: each terrain algorithm on small invented grids.
+
+NaN and Infinity are written as strings. `analysis.samples[].ele` is the final height, not the GPX one.
+This trail has no equipment, so equipment needs its own tests, ported from the web app.
+Expected with default settings: **601 m exposed, 19 %**. Record again only when the submodule moves, and
+explain any difference: the services update their data too.
+
+## Conventions
+
+- Code, comments and this file in English, in plain words. Comments explain why, not what.
+- One commit per finished step, on `main`. **Never push**, and add no remote, until asked.
+- Parallel work: one agent per module, each in its own worktree. Only the main session edits this file and the Gradle setup.
