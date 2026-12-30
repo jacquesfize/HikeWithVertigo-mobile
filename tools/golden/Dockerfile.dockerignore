@@ -1,0 +1,7 @@
+*
+!web/package.json
+!web/package-lock.json
+!web/tsconfig.json
+!web/src
+!web/public
+!tools/golden
