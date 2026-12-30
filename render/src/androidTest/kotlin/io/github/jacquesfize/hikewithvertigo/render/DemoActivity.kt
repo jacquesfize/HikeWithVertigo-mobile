@@ -1,0 +1,201 @@
+package io.github.jacquesfize.hikewithvertigo.render
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.os.Bundle
+import android.util.Log
+import android.view.View
+import android.widget.FrameLayout
+import io.github.jacquesfize.hikewithvertigo.core.Bounds
+import io.github.jacquesfize.hikewithvertigo.core.Equipment
+import io.github.jacquesfize.hikewithvertigo.core.HeightGrid
+import io.github.jacquesfize.hikewithvertigo.core.LonLat
+import io.github.jacquesfize.hikewithvertigo.core.MapLayer
+import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
+import io.github.jacquesfize.hikewithvertigo.core.Spot
+import io.github.jacquesfize.hikewithvertigo.core.TerrainSource
+import io.github.jacquesfize.hikewithvertigo.core.fixtureTrek
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** The invented trail runs west to east along this line. */
+private fun trailY(x: Double) = sin((x + 1350) / 9 / 25) * 220
+
+/** A cliff south of the first section, a ridge under the second one, and unknown ground in the north-west corner. */
+class DemoSource(var wait: Long = 300) : SceneSource {
+    @Volatile var failTerrain = false
+    @Volatile var failMap = false
+    @Volatile var terrains = 0
+    @Volatile var maps = 0
+
+    private fun height(x: Double, y: Double): Double {
+        if (x < -1300 && y > 330) return Double.NaN
+        val away = y - trailY(x)
+        var h = 1400 + (x + 1350) * 0.2 + away * 0.15 + sin(x / 90) * sin(y / 70) * 9
+        // Cliff: 60 m lower within a few metres, south of the trail
+        val cliff = exp(-((x + 135) / 260).let { it * it * it * it })
+        h -= 60 * cliff / (1 + exp((away + 8) / 2.5))
+        // Ridge: steep on both sides
+        val ridge = exp(-((x - 684) / 160).let { it * it * it * it })
+        h -= ridge * 45 * (1 - exp(-abs(away) / 40))
+        // A hill that hides part of the trail from the south
+        h += 170 * exp(-((x + 900).let { it * it } + (y + 230).let { it * it }) / 15000)
+        return h
+    }
+
+    override suspend fun terrain(bounds: Bounds, origin: LonLat, cellSize: Double): HeightGrid {
+        terrains++
+        delay(wait)
+        if (failTerrain) error("terrain asked to fail")
+        val w = ((bounds.maxX - bounds.minX) / cellSize).roundToInt()
+        val h = ((bounds.maxY - bounds.minY) / cellSize).roundToInt()
+        val data = FloatArray(w * h) {
+            height(bounds.minX + (it % w + 0.5) / w * (bounds.maxX - bounds.minX), bounds.maxY - (it / w + 0.5) / h * (bounds.maxY - bounds.minY)).toFloat()
+        }
+        return HeightGrid(bounds, w, h, data, TerrainSource.IGN)
+    }
+
+    /** Checks of 100 m, the four sides by name, and the true line of the trail in pink. */
+    override suspend fun map(layer: MapLayer, bounds: Bounds, origin: LonLat, whole: Boolean): Bitmap {
+        maps++
+        delay(wait)
+        if (failMap) error("map asked to fail")
+        val k = 2048 / maxOf(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY)
+        val bitmap = Bitmap.createBitmap(((bounds.maxX - bounds.minX) * k).roundToInt(), ((bounds.maxY - bounds.minY) * k).roundToInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        fun px(x: Double) = ((x - bounds.minX) * k).toFloat()
+        fun py(y: Double) = ((bounds.maxY - y) * k).toFloat()
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val (light, dark) = if (layer == MapLayer.PHOTO) 0xFF33502C to 0xFF24401F else 0xFFF2EFE4 to 0xFFDDE6CC
+        for (i in floor(bounds.minX / 100).toInt()..floor(bounds.maxX / 100).toInt()) for (j in floor(bounds.minY / 100).toInt()..floor(bounds.maxY / 100).toInt()) {
+            paint.color = (if ((i + j) % 2 == 0) light else dark).toInt()
+            canvas.drawRect(px(i * 100.0), py(j * 100.0 + 100), px(i * 100.0 + 100), py(j * 100.0), paint)
+            paint.color = Color.GRAY
+            paint.textSize = (14 * k).toFloat()
+            canvas.drawText("${i * 100},${j * 100}", px(i * 100.0 + 5), py(j * 100.0 + 5), paint)
+        }
+        paint.color = Color.BLUE
+        paint.textSize = (90 * k).toFloat()
+        paint.textAlign = Paint.Align.CENTER
+        for ((name, x, y) in listOf(Triple("NORTH", 0.0, 400.0), Triple("SOUTH", 0.0, -480.0), Triple("WEST", -1480.0, 0.0), Triple("EAST", 1500.0, 0.0))) {
+            canvas.drawText(name, px(x), py(y), paint)
+        }
+        paint.color = Color.MAGENTA
+        paint.strokeWidth = (3 * k).toFloat()
+        for (i in 0 until 300) {
+            val x = i * 9.0 - 1350
+            canvas.drawLine(px(x), py(trailY(x)), px(x + 9), py(trailY(x + 9)), paint)
+        }
+        return bitmap
+    }
+}
+
+/** Shows what the scene reports: a ring for a section in view, a cross for a hidden one, a dot for each point of the trail. */
+private class SpotsView(context: Context) : View(context) {
+    var spots = emptyList<Spot>()
+    var trail = FloatArray(0)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 5f; textSize = 36f }
+    override fun onDraw(canvas: Canvas) {
+        paint.color = Color.BLACK
+        paint.strokeWidth = 2f
+        canvas.drawPoints(trail, paint)
+        paint.strokeWidth = 5f
+        for (s in spots) {
+            if (s.visible) canvas.drawCircle(s.x, s.y, 34f, paint)
+            else canvas.drawLine(s.x - 20, s.y - 20, s.x + 20, s.y + 20, paint)
+            canvas.drawText(s.id, s.x + 40, s.y, paint)
+        }
+    }
+}
+
+/**
+ * Invented hike, to look at the map without the network or the app. Driven from a computer:
+ * adb shell am start -n <package>/.DemoActivity --es do "contours on;select 0"
+ */
+class DemoActivity : Activity() {
+    val source = DemoSource()
+    lateinit var map: OverviewView
+    lateinit var root: FrameLayout
+    private lateinit var marks: SpotsView
+    val events = mutableListOf<String>()
+    val spots get() = marks.spots
+    val fixture = fixtureTrek().let { (trek, scored) ->
+        // One more kind at the same place, to see two signs above each other, and a bridge
+        trek.copy(metrics = trek.metrics.mapIndexed { i, m ->
+            if (i in 140..150) m.copy(equipment = listOf(Equipment.CABLE, Equipment.LADDER)) else if (i in 60..62) m.copy(equipment = listOf(Equipment.BRIDGE)) else m
+        }) to scored
+    }
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        root = FrameLayout(this)
+        marks = SpotsView(this)
+        map = OverviewView(this, source)
+        map.listener = object : OverviewListener {
+            override fun onSelect(sectionId: String) {
+                note("select $sectionId")
+                map.select(fixture.second.sections.first { it.id == sectionId })
+            }
+            override fun onSpots(spots: List<Spot>, trail: FloatArray) {
+                marks.spots = spots
+                marks.trail = trail
+                if (marks.visibility == View.VISIBLE) marks.invalidate()
+            }
+            override fun onLoading(loading: Boolean) = note("loading $loading")
+            override fun onError(error: SceneError) = note("error $error")
+        }
+        root.addView(map)
+        root.addView(marks)
+        setContentView(root)
+        map.setTrek(fixture.first, fixture.second)
+        obey(intent)
+    }
+
+    private fun note(text: String) {
+        events += text
+        Log.i("RenderDemo", text)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        obey(intent)
+    }
+
+    private fun obey(intent: Intent) {
+        for (order in intent.getStringExtra("do").orEmpty().split(';').map(String::trim)) {
+            val word = order.split(' ')
+            when (word[0]) {
+                "contours" -> map.setContours(word[1] == "on")
+                "layer" -> map.setLayer(MapLayer.valueOf(word[1]))
+                "select" -> map.select(word.getOrNull(1)?.let { fixture.second.sections[it.toInt()] })
+                "visit" -> map.visit(word[1].toInt(), word[2].toInt())
+                "hover" -> map.hover(word.getOrNull(1)?.toInt())
+                "insets" -> map.setInsets(word[1].toInt(), word[2].toInt())
+                "spots" -> marks.visibility = if (word[1] == "on") View.VISIBLE else View.GONE
+                "levels" -> map.setLevels(ScoredTrek(FloatArray(301), IntArray(301) { it / 61 }, fixture.second.sections))
+                "detach" -> root.removeView(map)
+                "attach" -> root.addView(map, 0)
+                "count" -> Log.i("RenderDemo", "drawn ${map.drawn}")
+                "fail" -> { source.failTerrain = word[1] == "terrain"; source.failMap = word[1] == "map" }
+                "reload" -> { map.setTrek(null, null); map.setTrek(fixture.first, fixture.second) }
+                "capture" -> MainScope().launch {
+                    val picture = map.capture()
+                    picture?.let { File(filesDir, "capture.png").outputStream().use { out -> it.compress(Bitmap.CompressFormat.PNG, 100, out) } }
+                    Log.i("RenderDemo", "capture ${picture?.width} x ${picture?.height}")
+                }
+            }
+        }
+    }
+}

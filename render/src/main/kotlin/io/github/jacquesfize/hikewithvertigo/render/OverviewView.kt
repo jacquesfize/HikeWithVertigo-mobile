@@ -1,0 +1,468 @@
+package io.github.jacquesfize.hikewithvertigo.render
+
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.view.MotionEvent
+import android.widget.FrameLayout
+import io.github.jacquesfize.hikewithvertigo.core.HeightGrid
+import io.github.jacquesfize.hikewithvertigo.core.MapLayer
+import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
+import io.github.jacquesfize.hikewithvertigo.core.Section
+import io.github.jacquesfize.hikewithvertigo.core.Spot
+import io.github.jacquesfize.hikewithvertigo.core.TrekAnalysis
+import io.github.jacquesfize.hikewithvertigo.core.longestSide
+import kotlin.math.PI
+import kotlin.math.ceil
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.withContext
+
+/** Closest zoom, metres. */
+private const val CLOSEST = 80.0
+private const val SIGN = 24f
+/** Distance between stacked signs, as a share of their size. */
+private const val SIGN_STEP = 1.08f
+/** Keeps the trail visible under a sign, dp. */
+private const val SIGN_LIFT = 5f
+private const val PIN = 38f
+private const val DOT = 18f
+
+/**
+ * The whole trail on its terrain, in 3D. Loads when attached to a window, frees everything when detached, and
+ * comes back to the same view when attached again.
+ */
+@SuppressLint("ViewConstructor")
+class OverviewView(context: Context, private val source: SceneSource) : FrameLayout(context), Overview {
+    override var listener: OverviewListener? = null
+
+    /** Terrain of the whole hike. */
+    private class Base(val grid: HeightGrid, val mesh: TerrainMesh, var image: MapImage? = null, var layer: MapLayer? = null)
+    private class Pin(val picture: String, val index: Int)
+
+    private val density = resources.displayMetrics.density
+    private val scope = MainScope()
+    private val jobs = Jobs(scope) { listener?.onLoading(it) }
+    /** Laying the trail again takes a moment only: not worth telling. */
+    private val quiet = Jobs(scope) {}
+    private val orbit = Orbit { ValueAnimator.areAnimatorsEnabled() }
+
+    private var trek: TrekAnalysis? = null
+    private var scored: ScoredTrek? = null
+    private var selected: Section? = null
+    /** The camera was sent to a point, away from the selected section. */
+    private var visiting = false
+    private var layer = MapLayer.IGN
+    private var contours = false
+    private var hovered: Int? = null
+    private var insetTop = 0
+    private var insetBottom = 0
+    /** The camera already shows this hike: loading it again must not move it. */
+    private var placed = false
+
+    private var base: Base? = null
+    private var patch: Patch? = null
+    private var ground = Ground(null)
+    private var trail: TrailGeometry? = null
+    private var runs = emptyList<Run>()
+    private var marks = emptyList<EquipmentMark>()
+    private var pins = emptyList<Pin>()
+    /** Metres per pixel of the overview picture; infinite until it is loaded. */
+    private var mapResolution = Double.POSITIVE_INFINITY
+
+    private val altitudes = Altitudes(
+        scope, density, { orbit.camera }, { ground }, { trail?.points.orEmpty() },
+        { base?.let { orbit.camera.distance + it.mesh.bounds.longestSide * 1.5 } ?: 0.0 }, ::redraw,
+    )
+    private val detail = Detail(scope, source, density, { orbit.camera }, ::detailBase, ::showPatch)
+    private val gestures = Gestures(context, density, orbit, ::onTap, ::redraw)
+
+    private val scene = object : Scene {
+        override fun onFrame(dt: Double): Boolean {
+            val moving = orbit.update(dt)
+            detail.schedule()
+            altitudes.update()
+            reportSpots()
+            return moving
+        }
+        override fun frame() = buildFrame()
+        override fun onResize(width: Int, height: Int) = applySize(width, height)
+        override fun onFailure() { listener?.onError(SceneError.GRAPHICS) }
+        override fun onPictureLost(image: MapImage) {
+            if (base?.image === image) {
+                base?.image = null
+                loadImage()
+            }
+            if (patch?.image === image) dropPatch()
+        }
+    }
+    private val stage = if (Stage.supported(context)) Stage(context, scene) else null
+
+    /** Pictures drawn so far, to check that nothing is drawn at rest. */
+    internal val drawn get() = stage?.drawn ?: 0
+    internal val camera get() = orbit.camera
+    internal val sharp get() = patch != null
+
+    init {
+        if (stage != null) addView(stage, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        else post { listener?.onError(SceneError.GRAPHICS) }
+    }
+
+    override fun setTrek(trek: TrekAnalysis?, scored: ScoredTrek?) {
+        // Called again on each change of the screen: the same hike must not load twice
+        if (trek === this.trek) {
+            this.scored = scored
+            applyLevels()
+            return
+        }
+        release()
+        this.trek = trek
+        this.scored = scored
+        selected = null
+        visiting = false
+        hovered = null
+        placed = false
+        redraw()
+        load()
+    }
+
+    override fun setLevels(scored: ScoredTrek) {
+        this.scored = scored
+        applyLevels()
+    }
+
+    override fun setLayer(layer: MapLayer) {
+        if (layer == this.layer) return
+        this.layer = layer
+        // Two different maps side by side would be confusing
+        dropPatch()
+        mapResolution = Double.POSITIVE_INFINITY
+        loadImage()
+    }
+
+    override fun setContours(shown: Boolean) {
+        if (shown == contours) return
+        contours = shown
+        altitudes.show(shown)
+    }
+
+    override fun select(section: Section?) {
+        val same = section?.id == selected?.id && !visiting
+        selected = section
+        // Settings may refresh the section object: keep the camera the person chose
+        if (!same) showSelection(smooth = true)
+        redraw()
+    }
+
+    override fun visit(from: Int, to: Int) {
+        val t = trail ?: return
+        if (t.points.isEmpty()) return
+        val a = from.coerceIn(t.points.indices)
+        val b = to.coerceIn(a, t.points.size - 1)
+        visiting = true
+        // Kept from the current view, so that the person does not lose their bearings
+        val c = orbit.camera
+        val side = Direction(c.position.x - c.target.x, c.target.z - c.position.z)
+        orbit.show({ if (a == b) pointView(a) else stretchView(a, b, side) }, smooth = true)
+        redraw()
+    }
+
+    override fun hover(sample: Int?) {
+        if (sample == hovered) return
+        hovered = sample
+        redraw()
+    }
+
+    override fun setInsets(top: Int, bottom: Int) {
+        if (top == insetTop && bottom == insetBottom) return
+        insetTop = top
+        insetBottom = bottom
+        applySize(width, height)
+        redraw()
+    }
+
+    override suspend fun capture(): Bitmap? = stage?.capture()
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        load()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        release()
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (stage == null || trail == null) return super.onTouchEvent(event)
+        // A list or a pager around the map must not take the gesture over
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) parent?.requestDisallowInterceptTouchEvent(true)
+        return gestures.onTouch(event)
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
+
+    // Loading
+
+    private fun load() {
+        val trek = trek ?: return
+        if (stage == null || !isAttachedToWindow || trail != null) return
+        val area = overviewArea(trek)
+        jobs.run("terrain", onError = {
+            // Without terrain the trail alone still shows its shape
+            if (trail == null) quiet.run("trail") { build(trek, area, null) }
+            listener?.onError(SceneError.TERRAIN)
+        }) {
+            val next = withContext(Dispatchers.Default) {
+                val grid = source.terrain(area.bounds, trek.origin, area.cell)
+                Base(grid, buildTerrain(grid, skirt = true))
+            }
+            build(trek, area, next)
+            loadImage()
+        }
+    }
+
+    private suspend fun build(trek: TrekAnalysis, area: Area, next: Base?) {
+        val heights = Ground(next?.grid)
+        val signs = withContext(Dispatchers.Default) { equipmentMarks(trek.samples, trek.metrics) }
+        val line = trailOn(trek, signs, heights, area.cell)
+        base = next
+        marks = signs
+        orbit.setArea(area.bounds, { x, y -> ground.at(x, y) }, CLOSEST)
+        lay(heights, line)
+        pins = endPins(line.points, trek.bounds.longestSide)
+        if (placed) orbit.settle() else showSelection(smooth = false)
+        placed = true
+    }
+
+    private suspend fun trailOn(trek: TrekAnalysis, signs: List<EquipmentMark>, heights: Ground, step: Double) =
+        withContext(Dispatchers.Default) { buildTrail(trek.samples, overBridges(heights, bridgeSpans(trek.samples, signs)), step) }
+
+    /** Ground and trail change together, or the line would float or sink for a moment. */
+    private fun lay(heights: Ground, line: TrailGeometry) {
+        ground = heights
+        trail = line
+        applyLevels()
+        altitudes.refresh()
+    }
+
+    private fun endPins(points: List<Vec3>, size: Double): List<Pin> {
+        if (points.isEmpty()) return emptyList()
+        // A loop gets one shared marker instead of two on top of each other
+        val loop = (points.first() - points.last()).length < max(40.0, size * 0.02)
+        return if (loop) listOf(Pin(Pictures.LOOP, 0)) else listOf(Pin(Pictures.END, points.size - 1), Pin(Pictures.START, 0))
+    }
+
+    private fun loadImage() {
+        val trek = trek ?: return
+        val target = base ?: return
+        val wanted = layer
+        jobs.run("tiles", onError = {
+            target.image = null
+            target.layer = null
+            redraw()
+            listener?.onError(SceneError.TILES)
+        }) {
+            val image = MapImage(withContext(Dispatchers.Default) { source.map(wanted, target.mesh.bounds, trek.origin) })
+            target.image = image
+            target.layer = wanted
+            mapResolution = target.mesh.bounds.let { it.maxX - it.minX } / image.width
+            redraw()
+        }
+    }
+
+    private fun detailBase(): DetailBase? {
+        val trek = trek ?: return null
+        if (base == null || mapResolution.isInfinite()) return null
+        return DetailBase(ground, trek.origin, layer, mapResolution, patch?.area?.bounds, selected?.let { sectionArea(trek, it) })
+    }
+
+    private suspend fun showPatch(next: Patch) {
+        val trek = trek ?: return
+        val heights = Ground(ground.coarse, next.grid)
+        val line = trailOn(trek, marks, heights, max(2.0, next.area.cell))
+        quiet.cancel("trail")
+        patch = next
+        lay(heights, line)
+    }
+
+    /** Back to the overview alone. */
+    private fun dropPatch() {
+        detail.cancel()
+        val trek = trek ?: return
+        if (patch == null) return
+        patch = null
+        ground = Ground(ground.coarse)
+        altitudes.refresh()
+        redraw()
+        quiet.run("trail") { lay(ground, trailOn(trek, marks, ground, overviewArea(trek).cell)) }
+    }
+
+    private fun release() {
+        jobs.cancelAll()
+        quiet.cancelAll()
+        detail.cancel()
+        altitudes.clear()
+        orbit.stop()
+        base = null
+        patch = null
+        trail = null
+        ground = Ground(null)
+        runs = emptyList()
+        marks = emptyList()
+        pins = emptyList()
+        mapResolution = Double.POSITIVE_INFINITY
+    }
+
+    // Views
+
+    private val free get() = if (height == 0) 1.0 else max(0.35, 1 - (insetTop + insetBottom).toDouble() / height)
+
+    private fun applySize(width: Int, height: Int) {
+        if (width == 0 || height == 0) return
+        orbit.resize((width / density).toDouble(), (height / density).toDouble(), (insetBottom - insetTop) / 2.0 / density)
+    }
+
+    private fun showSelection(smooth: Boolean) {
+        if (trail == null) return
+        val section = usable(selected)
+        visiting = false
+        orbit.show(if (section != null) ({ sectionView(section) }) else ::wholeTrail, smooth)
+    }
+
+    /** A section of older settings may point past the trail. */
+    private fun usable(section: Section?) = section?.takeIf { it.end < (trail?.points?.size ?: 0) }
+
+    private fun wholeTrail(): View {
+        val b = trek!!.bounds
+        val points = trail!!.points
+        val middle = (points.minOf { it.y } + points.maxOf { it.y }) / 2
+        val target = toWorld((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, middle)
+        return frameView(orbit.camera, points, target, Direction(0.0, -1.0), 48, 300.0, { _, _ -> Double.NaN }, 1.2, free)
+    }
+
+    private fun sectionView(section: Section): View {
+        val points = trail!!.points
+        val out = dropDirection(trek!!, section, ground)
+        val peak = points[section.peak]
+        // Include the ground below the edge, so the void is in the picture; not all of a high
+        // cliff, or the path would become tiny
+        val below = listOf(20.0, 45.0, 70.0).map { d ->
+            val x = peak.x + out.x * d
+            val y = -peak.z + out.y * d
+            val h = ground.at(x, y)
+            toWorld(x, y, if (h.isNaN()) peak.y else max(h, peak.y - 70))
+        }
+        val target = peak.copy(y = peak.y - ((peak.y - below[1].y) / 2).coerceIn(0.0, 35.0))
+        // A quarter view shows depth better than facing the slope straight on
+        return frameView(
+            orbit.camera, points.subList(section.start, section.end + 1) + below, target, out.turned(25 * PI / 180), 24, 260.0, ground, 1.2, free,
+        )
+    }
+
+    /** From beside the trail, on the lower side, where nothing stands in front. */
+    private fun pointView(index: Int): View {
+        val s = trek!!.samples[index]
+        val h = headingAt(trek!!.samples, index)
+        val lower = if (ground.at(s.x + h.y * 30, s.y - h.x * 30) < ground.at(s.x - h.y * 30, s.y + h.x * 30)) 1 else -1
+        // A quarter view shows a shape better than its side
+        val from = Direction(h.y * lower - h.x * 0.6, -h.x * lower - h.y * 0.6)
+        val target = trail!!.points[index].let { it.copy(y = it.y + 4) }
+        return frameView(orbit.camera, listOf(target), target, from, 25, 110.0, ground, free = free)
+    }
+
+    /** A stretch of trail seen from a given side, high enough for its sections to stand apart. */
+    private fun stretchView(from: Int, to: Int, side: Direction): View {
+        val points = trail!!.points.subList(from, to + 1)
+        val target = Vec3(
+            (points.minOf { it.x } + points.maxOf { it.x }) / 2, (points.minOf { it.y } + points.maxOf { it.y }) / 2,
+            (points.minOf { it.z } + points.maxOf { it.z }) / 2,
+        )
+        val length = hypot(side.x, side.y)
+        val direction = if (length > 1) Direction(side.x / length, side.y / length) else Direction(0.0, -1.0)
+        return frameView(orbit.camera, points, target, direction, 46, 260.0, ground, 1.5, free)
+    }
+
+    // Drawing
+
+    private fun redraw() { stage?.invalidate3d() }
+
+    private fun levels() = scored?.levels?.takeIf { it.size == trek?.samples?.size }
+
+    private fun applyLevels() {
+        runs = trail?.let { levelRuns(it.starts, levels()) }.orEmpty()
+        redraw()
+    }
+
+    private fun buildFrame(): Frame {
+        val b = base
+        val line = trail
+        val terrains = buildList {
+            if (b != null) add(TerrainLayer(b.mesh, b.image, relief(b.layer), patch?.hole))
+            patch?.let { add(TerrainLayer(it.mesh, it.image, relief(layer))) }
+        }
+        val outlined = usable(selected)?.let { s ->
+            line?.starts?.let { Run(it[s.start], it[s.end] - it[s.start], s.level) }?.takeIf { it.count > 0 }
+        }
+        val distance = orbit.camera.distance
+        return Frame(
+            orbit.camera, terrains, line?.let { TrailLayer(it, runs, outlined) }, sprites(line), if (contours) density else 0f,
+            distance + orbit.extent * 0.2, distance + orbit.extent * 4, density,
+        )
+    }
+
+    /** Photos and maps already carry some shading of their own. */
+    private fun relief(layer: MapLayer?) = when (layer) {
+        null -> 0.75f
+        MapLayer.PHOTO -> 0.35f
+        else -> 0.5f
+    }
+
+    private fun sprites(line: TrailGeometry?): List<Sprite> = buildList {
+        addAll(altitudes.sprites())
+        val points = line?.points ?: return@buildList
+        for (m in marks) {
+            val shift = SIGN_LIFT + SIGN * (0.5f + m.stack * SIGN_STEP)
+            add(Sprite(Pictures.equipment(m.kind), points[m.index], SIGN * density, SIGN * density, shift * density))
+        }
+        // Start and end stay above equipment
+        for (p in pins) add(Sprite(p.picture, points[p.index], PIN * Pictures.PIN_RATIO * density, PIN * density, PIN * 0.46f * density))
+        hovered?.let(points::getOrNull)?.let { add(Sprite(Pictures.DOT, it, DOT * density, DOT * density, hidden = Hidden.SHOWN)) }
+    }
+
+    /** Tells where the trail and the hardest point of each section stand on screen. */
+    private fun reportSpots() {
+        val listener = listener ?: return
+        val points = trail?.points
+        if (points == null || levels() == null) return listener.onSpots(emptyList(), FloatArray(0))
+        val view = orbit.camera
+        val spots = scored!!.sections.map { s ->
+            val p = view.project(points[s.peak])
+            Spot(s.id, (p.x * density).toFloat(), (p.y * density).toFloat(), p.seen && isClear(points[s.peak], view.position, ground))
+        }
+        // Enough to know what a label would hide, even on a very long trail
+        val step = max(1, ceil(points.size / 400.0).toInt())
+        val line = FloatArray((points.size + step - 1) / step * 2)
+        var n = 0
+        for (i in points.indices step step) {
+            val p = view.project(points[i])
+            if (!p.seen) continue
+            line[n++] = (p.x * density).toFloat()
+            line[n++] = (p.y * density).toFloat()
+        }
+        listener.onSpots(spots, line.copyOf(n))
+    }
+
+    private fun onTap(x: Double, y: Double) {
+        performClick()
+        val points = trail?.points ?: return
+        if (levels() == null) return
+        nearestSection(scored!!.sections, points, orbit.camera, x, y)?.let { listener?.onSelect(it.id) }
+    }
+}
