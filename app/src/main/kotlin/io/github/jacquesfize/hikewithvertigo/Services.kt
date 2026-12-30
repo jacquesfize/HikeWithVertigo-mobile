@@ -15,10 +15,12 @@ import io.github.jacquesfize.hikewithvertigo.data.Http
 import io.github.jacquesfize.hikewithvertigo.data.MapTiles
 import io.github.jacquesfize.hikewithvertigo.data.NetworkHeights
 import io.github.jacquesfize.hikewithvertigo.data.OverpassClient
+import io.github.jacquesfize.hikewithvertigo.exports.Exports
 import io.github.jacquesfize.hikewithvertigo.render.OverviewView
 import io.github.jacquesfize.hikewithvertigo.render.SceneSource
 import io.github.jacquesfize.hikewithvertigo.state.TrekLoader
 import io.github.jacquesfize.hikewithvertigo.ui.AppParts
+import io.github.jacquesfize.hikewithvertigo.ui.Slots
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -44,5 +46,10 @@ class Services(context: Context) {
         override suspend fun map(layer: MapLayer, bounds: Bounds, origin: LonLat, whole: Boolean): Bitmap = tiles.load(layer, bounds, origin, whole)
     }
 
-    val parts = AppParts(loader, ::scoreTrek, ::explainPoint, { OverviewView(it, scene) })
+    private val exports = Exports()
+
+    val parts = AppParts(
+        loader, ::scoreTrek, ::explainPoint, { OverviewView(it, scene).also(exports::follow) },
+        Slots(exports = { exports.Buttons(it) }),
+    )
 }

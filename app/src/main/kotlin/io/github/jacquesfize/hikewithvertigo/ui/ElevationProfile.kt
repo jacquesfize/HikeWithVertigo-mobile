@@ -37,6 +37,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.jacquesfize.hikewithvertigo.R
 import io.github.jacquesfize.hikewithvertigo.core.Equipment
@@ -69,7 +70,8 @@ private class ProfileShapes(
 ) {
     private val samples = trek.analysis.samples
     private val total = samples.last().dist.takeIf { it > 0 } ?: 1.0
-    private val axis = Type.Tiny.copy(color = Palette.InkSoft)
+    // Ordinary figures: the others cannot be searched nor copied in a PDF
+    private val axis = Type.Tiny.copy(color = Palette.InkSoft, fontFeatureSettings = null)
     val top = (BADGE + 6) * density
     val base = size.height - 18 * density * max(1f, fontScale)
 
@@ -216,22 +218,41 @@ internal fun ElevationProfile(
             }
         },
     ) {
-        drawAxes(shapes)
-        drawPath(shapes.area, Palette.Hill)
-        drawPath(shapes.line, Palette.Ink, style = pen(2.dp.toPx()))
-        // The selected mark is drawn last, above its neighbours
-        for (m in shapes.marks.sortedBy { it.id == selected }) drawMark(m, m.id == selected, shapes, measurer)
+        drawTrail(shapes, selected, measurer)
         if (at != null) {
             val x = shapes.x(samples[at].dist)
             drawLine(Palette.Ink, Offset(x, shapes.top), Offset(x, shapes.base), 1.dp.toPx())
         }
         // After the cursor, whose line would cross the icons
-        for (p in shapes.pins) {
-            drawPath(p.outline, Color.White)
-            drawPath(p.outline, Palette.Ink, style = pen(1.2.dp.toPx()))
-            equipmentSymbol(p.kind, Offset((p.pin.x - 6.6f).dp.toPx(), (p.pin.top + 2.4f).dp.toPx()), 0.55f.dp.toPx(), 2.6f)
-        }
+        drawPins(shapes)
         if (at != null) drawCursor(shapes, samples[at].ele, scored.levels[at], formats, samples[at].dist, measurer)
+    }
+}
+
+/** The same drawing on paper: no finger, no chosen section. To be drawn at this [size] and [density]. */
+internal fun printedProfile(
+    trek: OpenTrek, scored: ScoredTrek, size: Size, density: Density, formats: Formats, measurer: TextMeasurer,
+): DrawScope.() -> Unit {
+    val shapes = ProfileShapes(trek, scored, null, size, density.density, density.fontScale, formats, measurer)
+    return {
+        drawTrail(shapes, null, measurer)
+        drawPins(shapes)
+    }
+}
+
+private fun DrawScope.drawTrail(shapes: ProfileShapes, selected: String?, measurer: TextMeasurer) {
+    drawAxes(shapes)
+    drawPath(shapes.area, Palette.Hill)
+    drawPath(shapes.line, Palette.Ink, style = pen(2.dp.toPx()))
+    // The selected mark is drawn last, above its neighbours
+    for (m in shapes.marks.sortedBy { it.id == selected }) drawMark(m, m.id == selected, shapes, measurer)
+}
+
+private fun DrawScope.drawPins(shapes: ProfileShapes) {
+    for (p in shapes.pins) {
+        drawPath(p.outline, Color.White)
+        drawPath(p.outline, Palette.Ink, style = pen(1.2.dp.toPx()))
+        equipmentSymbol(p.kind, Offset((p.pin.x - 6.6f).dp.toPx(), (p.pin.top + 2.4f).dp.toPx()), 0.55f.dp.toPx(), 2.6f)
     }
 }
 

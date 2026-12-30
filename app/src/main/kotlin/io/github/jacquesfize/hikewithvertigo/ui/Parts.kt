@@ -8,6 +8,7 @@ import io.github.jacquesfize.hikewithvertigo.core.Section
 import io.github.jacquesfize.hikewithvertigo.state.Explainer
 import io.github.jacquesfize.hikewithvertigo.state.Scorer
 import io.github.jacquesfize.hikewithvertigo.state.TrekLoader
+import io.github.jacquesfize.hikewithvertigo.state.TrekUiState
 
 /** What the screens get from the other modules. Chosen in MainActivity. */
 class AppParts(
@@ -24,7 +25,7 @@ class Slots(
     /** Offline hikes: under the buttons of the start page, and under "Change track" in the detail. */
     val savedHikes: (@Composable () -> Unit)? = null,
     /** Exports: after the list of sections and equipment. */
-    val exports: (@Composable () -> Unit)? = null,
+    val exports: (@Composable (TrekUiState) -> Unit)? = null,
     /** GPS: last button in the column on the right of the map. */
     val position: (@Composable () -> Unit)? = null,
     /** Walk view: button inside the label of the chosen section. */

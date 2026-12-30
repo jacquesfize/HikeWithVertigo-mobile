@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string name="exports_title">Exporter</string>
+    <string name="exports_gpx">Trace GPX annotée</string>
+    <string name="exports_gpx_short">Trace GPX</string>
+    <string name="exports_report">Rapport PDF à imprimer</string>
+    <string name="exports_report_short">Rapport</string>
+    <string name="exports_image">Image PNG de la carte</string>
+    <string name="exports_image_short">Image</string>
+    <string name="exports_save">Enregistrer…</string>
+    <string name="exports_share">Partager…</string>
+    <string name="exports_share_hint">Le fichier contient tout le parcours.</string>
+    <string name="exports_making_gpx">Création de la trace…</string>
+    <string name="exports_making_report">Création du rapport…</string>
+    <string name="exports_making_image">Création de l’image…</string>
+    <string name="exports_saving">Enregistrement…</string>
+    <string name="exports_saved">Fichier enregistré.</string>
+    <string name="exports_without_map">Le rapport ne contient pas la carte, qui n’était pas encore affichée. Pour l’ajouter, attendez la fin de son chargement, puis recommencez.</string>
+    <string name="exports_gpx_failed">La trace n’a pas pu être créée. Vérifiez l’espace libre de l’appareil, puis réessayez.</string>
+    <string name="exports_report_failed">Le rapport n’a pas pu être créé. Vérifiez l’espace libre de l’appareil, puis réessayez.</string>
+    <string name="exports_image_failed">L’image n’a pas pu être créée. Attendez la fin du chargement de la carte, puis réessayez.</string>
+    <string name="exports_save_failed">Le fichier n’a pas pu être enregistré à cet endroit. Choisissez un autre dossier.</string>
+    <string name="exports_no_app">Aucune application de cet appareil ne peut le faire.</string>
+    <!-- Number, then level of the section -->
+    <string name="exports_waypoint" translatable="false">%1$d. %2$s</string>
+    <!-- A name, then its value -->
+    <string name="exports_pair">%1$s\u00a0: %2$s</string>
+
+    <string name="report_title">Passages difficiles pour les personnes sujettes au vertige</string>
+    <string name="report_date">Établi le %1$s</string>
+    <string name="report_exposed">Passages exposés</string>
+    <string name="report_none">aucun détecté</string>
+    <string name="report_sections">Passages difficiles</string>
+    <string name="report_level">Niveau</string>
+    <string name="report_km">Position</string>
+    <string name="report_length">Longueur</string>
+    <string name="report_drop">Vide maximal</string>
+    <string name="report_reasons">Pourquoi</string>
+    <string name="report_map">Carte du parcours</string>
+    <string name="report_settings">Réglages utilisés</string>
+    <string name="report_preset">Sensibilité</string>
+    <string name="report_page">HikeWithVertigo, page %1$d sur %2$d</string>
+</resources>
