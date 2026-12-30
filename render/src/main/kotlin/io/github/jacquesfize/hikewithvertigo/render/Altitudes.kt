@@ -1,8 +1,14 @@
 package io.github.jacquesfize.hikewithvertigo.render
 
+import io.github.jacquesfize.hikewithvertigo.core.ContourCamera
+import io.github.jacquesfize.hikewithvertigo.core.ContourSpot
 import android.os.Handler
 import android.os.Looper
 import io.github.jacquesfize.hikewithvertigo.core.HeightAt
+import io.github.jacquesfize.hikewithvertigo.core.Point
+import io.github.jacquesfize.hikewithvertigo.core.Point3
+import io.github.jacquesfize.hikewithvertigo.core.ScreenPoint as SpotOnScreen
+import io.github.jacquesfize.hikewithvertigo.core.findContourSpots
 import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.ceil
@@ -17,6 +23,16 @@ import kotlinx.coroutines.withContext
 private const val DELAY = 200L
 /** Of an altitude, dp. */
 private const val HEIGHT = 16f
+
+/** What :core needs of a camera to place altitudes: heights there are z, here y. Sizes are in dp. */
+internal class ContourView(private val camera: Camera) : ContourCamera {
+    override val width get() = camera.width
+    override val height get() = camera.height
+    override val fov get() = camera.fov
+    override val position get() = camera.position.let { Point3(it.x, -it.z, it.y) }
+    override fun project(x: Double, y: Double, z: Double) = camera.project(toWorld(x, y, z)).let { SpotOnScreen(it.x, it.y, it.seen) }
+    override fun ray(px: Double, py: Double) = camera.ray(px, py).let { Point3(it.x, -it.z, it.y) }
+}
 
 /** Altitudes written along the contour lines, as on a paper map. */
 internal class Altitudes(
@@ -59,13 +75,14 @@ internal class Altitudes(
     fun sprites(): List<Sprite> {
         val view = camera()
         return spots.mapNotNull { spot ->
-            val a = view.project(spot.position)
-            if (!a.seen || !isClear(spot.position, view.position, ground())) return@mapNotNull null
-            val b = view.project(spot.along)
+            val position = toWorld(spot.at.x, spot.at.y, spot.level.toDouble())
+            val a = view.project(position)
+            if (!a.seen || !isClear(position, view.position, ground())) return@mapNotNull null
+            val b = view.project(toWorld(spot.along.x, spot.along.y, spot.level.toDouble()))
             val dx = if (abs(b.x - a.x) < 1e-6) 1e-6 else b.x - a.x
             // Never upside down. Not cut by the ground, which would hide half of a flat label
             Sprite(
-                Pictures.altitude(spot.level), spot.position, HEIGHT * Pictures.ALTITUDE_RATIO * density, HEIGHT * density,
+                Pictures.altitude(spot.level), position, HEIGHT * Pictures.ALTITUDE_RATIO * density, HEIGHT * density,
                 turn = atan(-(b.y - a.y) / dx).toFloat(), hidden = Hidden.SHOWN,
             )
         }
@@ -81,7 +98,8 @@ internal class Altitudes(
         job = scope.launch {
             spots = withContext(Dispatchers.Default) {
                 val step = max(1, ceil(points.size / 400.0).toInt())
-                findContourSpots(view, far, heights, points.filterIndexed { i, _ -> i % step == 0 }.map(view::project).filter { it.seen })
+                val line = points.filterIndexed { i, _ -> i % step == 0 }.map(view::project).filter { it.seen }.map { Point(it.x, it.y) }
+                findContourSpots(ContourView(view), far, heights, line)
             }
             onChange()
         }

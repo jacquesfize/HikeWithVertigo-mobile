@@ -1,14 +1,14 @@
 package io.github.jacquesfize.hikewithvertigo.render
 
 import io.github.jacquesfize.hikewithvertigo.core.HeightAt
+import io.github.jacquesfize.hikewithvertigo.core.Point
 import io.github.jacquesfize.hikewithvertigo.core.Section
 import io.github.jacquesfize.hikewithvertigo.core.Side
-import io.github.jacquesfize.hikewithvertigo.core.TrackSample
 import io.github.jacquesfize.hikewithvertigo.core.TrekAnalysis
+import io.github.jacquesfize.hikewithvertigo.core.headingAt
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -107,24 +107,11 @@ internal fun hitGround(from: Vec3, ray: Vec3, reach: Double, heightAt: HeightAt,
     return null
 }
 
-/** Walking direction around a sample, as a unit vector (x east, y north). */
-internal fun headingAt(samples: List<TrackSample>, index: Int, radius: Int = 3): Direction {
-    val segment = samples[index].segment
-    var a = index
-    var b = index
-    while (a > 0 && index - a < radius && samples[a - 1].segment == segment) a--
-    while (b < samples.size - 1 && b - index < radius && samples[b + 1].segment == segment) b++
-    val dx = samples[b].x - samples[a].x
-    val dy = samples[b].y - samples[a].y
-    val length = hypot(dx, dy)
-    return if (length > 0.01) Direction(dx / length, dy / length) else Direction(0.0, 1.0)
-}
-
 /** Horizontal unit vector, x east and y north. */
-internal data class Direction(val x: Double, val y: Double) {
-    /** Turned anticlockwise, radians. */
-    fun turned(a: Double) = Direction(x * cos(a) - y * sin(a), x * sin(a) + y * cos(a))
-}
+internal typealias Direction = Point
+
+/** Turned anticlockwise, radians. */
+internal fun Direction.turned(a: Double) = Direction(x * cos(a) - y * sin(a), x * sin(a) + y * cos(a))
 
 /**
  * Unit vector from the path towards the drop, at the worst point of the section. A path may meet

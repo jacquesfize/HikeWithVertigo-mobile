@@ -11,8 +11,8 @@ For the detection method, map service pitfalls and design, read `web/CLAUDE.md` 
 | 0. Gradle project, empty app | done |
 | 1. Reference data | done |
 | 1. Shared contracts in Kotlin | done |
-| 2. `:core` and `:data` | done |
-| 2. `:render` and `:app` | in progress |
+| 2. `:core`, `:data`, `:render` | done |
+| 2. `:app` | in progress |
 | 3. Assembly: first usable version | to do |
 | 4. In parallel: walk, exports, offline hikes, GPS and alerts | to do |
 | 5. Finish. 6. Signed APK | to do |
@@ -27,6 +27,7 @@ Update this table and the rest of this file with each step.
 | Types and tests | `./gradlew check assembleDebug` |
 | Tests of `:core` only, a few seconds | `./gradlew :core:jvmTest` |
 | Try the real services, seldom (they are free and shared) | `./gradlew :data:testDebugUnitTest -Dlive=true --tests '*LiveTest'` |
+| 3D map on an emulator, about 1 min | `./gradlew :render:assembleDebugAndroidTest`, then `adb -s <emulator> install -r -t <apk>` and `am instrument -w io.github.jacquesfize.hikewithvertigo.render.test/androidx.test.runner.AndroidJUnitRunner` (`connectedAndroidTest` would use every device) |
 | One test class | `./gradlew :core:jvmTest --tests '*ContractsTest'` |
 | Install on the phone or emulator | `./gradlew :app:installDebug` |
 | Record the reference data again (Docker, network) | `./tools/golden/run.sh` |
@@ -50,6 +51,9 @@ Using them together:
 - Create **one** `Http` for the whole app: it holds the request limits and the disk cache.
 - Height arrays from `NetworkHeights` are shared with its memory cache: never change them.
 - To save a hike, build new loaders over `http.recording(recorder)`: those in use answer from memory, so the recorder would miss blocks.
+- `OverviewView` loads when attached and frees everything when detached. `onSelect` only reports a tap: the app must then
+  call `select()`, and after `setTrek`, which clears the selection. The same trek instance again only updates the scores.
+- `OverviewView` recycles the bitmaps given by `SceneSource.map`: give a new one each time, never a cached one.
 - Never compare coordinates by equality with recorded ones: `tan` and `ln` differ in the last digit from JavaScript.
 
 Versions are in `gradle/libs.versions.toml`. `compileSdk` is 37.2 because Compose refuses 37.0; the target stays 37.

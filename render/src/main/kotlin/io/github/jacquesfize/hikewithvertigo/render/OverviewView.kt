@@ -1,5 +1,7 @@
 package io.github.jacquesfize.hikewithvertigo.render
 
+import io.github.jacquesfize.hikewithvertigo.core.Area
+import io.github.jacquesfize.hikewithvertigo.core.EquipmentMark
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -12,7 +14,15 @@ import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
 import io.github.jacquesfize.hikewithvertigo.core.Section
 import io.github.jacquesfize.hikewithvertigo.core.Spot
 import io.github.jacquesfize.hikewithvertigo.core.TrekAnalysis
+import io.github.jacquesfize.hikewithvertigo.core.bridgeSpan
+import io.github.jacquesfize.hikewithvertigo.core.equipmentMarks
+import io.github.jacquesfize.hikewithvertigo.core.equipmentStretches
+import io.github.jacquesfize.hikewithvertigo.core.headingAt
+import io.github.jacquesfize.hikewithvertigo.core.isBridge
 import io.github.jacquesfize.hikewithvertigo.core.longestSide
+import io.github.jacquesfize.hikewithvertigo.core.overBridges
+import io.github.jacquesfize.hikewithvertigo.core.overviewArea
+import io.github.jacquesfize.hikewithvertigo.core.sectionArea
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.hypot
@@ -230,7 +240,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
 
     private suspend fun build(trek: TrekAnalysis, area: Area, next: Base?) {
         val heights = Ground(next?.grid)
-        val signs = withContext(Dispatchers.Default) { equipmentMarks(trek.samples, trek.metrics) }
+        val signs = withContext(Dispatchers.Default) { equipmentMarks(equipmentStretches(trek.samples, trek.metrics), trek.samples) }
         val line = trailOn(trek, signs, heights, area.cell)
         base = next
         marks = signs
@@ -242,7 +252,10 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     }
 
     private suspend fun trailOn(trek: TrekAnalysis, signs: List<EquipmentMark>, heights: Ground, step: Double) =
-        withContext(Dispatchers.Default) { buildTrail(trek.samples, overBridges(heights, bridgeSpans(trek.samples, signs)), step) }
+        withContext(Dispatchers.Default) {
+            val spans = signs.filter { it.kind.isBridge }.map { bridgeSpan(trek.samples, it.start, it.end) }
+            buildTrail(trek.samples, overBridges(heights, spans), step)
+        }
 
     /** Ground and trail change together, or the line would float or sink for a moment. */
     private fun lay(heights: Ground, line: TrailGeometry) {

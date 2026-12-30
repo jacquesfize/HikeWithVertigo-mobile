@@ -1,5 +1,6 @@
 package io.github.jacquesfize.hikewithvertigo.render
 
+import io.github.jacquesfize.hikewithvertigo.core.Area
 import android.os.Handler
 import android.os.Looper
 import io.github.jacquesfize.hikewithvertigo.core.Bounds

@@ -1,23 +1,20 @@
 package io.github.jacquesfize.hikewithvertigo.render
 
 import io.github.jacquesfize.hikewithvertigo.core.Bounds
-import io.github.jacquesfize.hikewithvertigo.core.Equipment
 import io.github.jacquesfize.hikewithvertigo.core.HeightAt
 import io.github.jacquesfize.hikewithvertigo.core.HeightGrid
 import io.github.jacquesfize.hikewithvertigo.core.Side
 import io.github.jacquesfize.hikewithvertigo.core.TerrainSource
-import io.github.jacquesfize.hikewithvertigo.core.TrackSample
 import io.github.jacquesfize.hikewithvertigo.core.fixtureTrek
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Ported from web/src/three/geometry.test.ts and bridges.test.ts, plus what is new here. */
+/** Ported from web/src/three/geometry.test.ts, plus what is new here. */
 class GeometryTest {
     /** Rises 1 m per metre to the north; row 0 is north. */
     private fun plane(vararg unknown: Int) = HeightGrid(
@@ -107,12 +104,6 @@ class GeometryTest {
         assertNull(nearestSection(scored.sections, points, camera, 300.0, 400.0))
     }
 
-    @Test fun `limits the box of a very long section around its worst point`() {
-        val box = sectionArea(trek, scored.sections[0].copy(start = 0, end = 300, peak = 290)).bounds
-        near(1000.0, box.maxX - box.minX)
-        assertTrue(box.maxX > trek.samples[290].x)
-    }
-
     // Trail
 
     @Test fun `never joins two segments of the recording`() {
@@ -139,37 +130,5 @@ class GeometryTest {
         val runs = levelRuns(starts, intArrayOf(0, 3, 0, 0, 1))
         assertEquals(listOf(Triple(0, 4, 3), Triple(4, 2, 1)), runs.map { Triple(it.first, it.count, it.level) })
         assertEquals(listOf(0 to 6), levelRuns(starts, null).map { it.first to it.count })
-    }
-
-    // Equipment and bridges
-
-    private val north = List(31) { TrackSample(0.0, it * 10.0, 0.0, 0.0, 0.0, it * 10.0, 0) }
-    /** A gully 20 m deep between y = 100 and 130, on a gentle slope. */
-    private val gully = HeightAt { _, y -> y * 0.1 - if (y > 100 && y < 130) 20 else 0 }
-
-    @Test fun `carries the trail straight from bank to bank`() {
-        val surface = overBridges(gully, listOf(bridgeSpan(north, 11, 12)))
-        for (y in listOf(90.0, 101.0, 115.0, 125.0, 129.0, 200.0)) near(y * 0.1, surface.at(0.0, y))
-        near(-8.5, surface.at(20.0, 115.0))
-    }
-
-    @Test fun `still reaches a bank that is not loaded`() {
-        val known = north.map { it.copy(ele = 40.0) }
-        val surface = overBridges({ _, y -> if (y > 120) Double.NaN else 40.0 - if (y > 100) 20 else 0 }, listOf(bridgeSpan(known, 11, 12)))
-        for (y in listOf(101.0, 115.0, 129.0)) near(40.0, surface.at(0.0, y))
-    }
-
-    @Test fun `gives a tiny bridge a visible length along the trail`() {
-        assertEquals(Span(0.0, 50.0, Direction(0.0, 1.0), 10.0, 0.0, 0.0), bridgeSpan(north, 5, 5))
-    }
-
-    @Test fun `marks each piece of equipment once, stacked with its neighbours`() {
-        val metrics = trek.metrics.mapIndexed { i, m ->
-            m.copy(equipment = if (i in 141..150 && i != 145) listOf(Equipment.CABLE, Equipment.LADDER) else emptyList())
-        }
-        val marks = equipmentMarks(trek.samples, metrics)
-        assertEquals(listOf(Equipment.LADDER to 0, Equipment.CABLE to 1), marks.map { it.kind to it.stack })
-        assertEquals(1, marks.map { it.index }.distinct().size)
-        assertNotNull(marks.first { it.start == 141 && it.end == 150 })
     }
 }
