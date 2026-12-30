@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locale_tag">en</string>
+
+    <string name="upload_choose">Choose a GPX file</string>
+    <string name="upload_change">Change track</string>
+    <string name="upload_example">Try the example: Dent de Crolles</string>
+    <string name="upload_privacy">Your file stays on this device. Only the approximate area is sent to the map services.</string>
+    <string name="upload_previous_kept">The previous track is still shown.</string>
+    <string name="step_read">Reading the file</string>
+    <string name="step_terrain">Downloading the terrain</string>
+    <string name="step_osm">Looking for cables and ladders</string>
+    <string name="step_metrics">Measuring the drops along the path</string>
+    <string name="error_invalid">This file is not a readable GPX. Export the track again from your hiking app, in GPX format.</string>
+    <string name="error_empty">This GPX contains no track, perhaps only waypoints. Export the route as a track.</string>
+    <string name="error_too_short">This track is too short to analyse. Choose a route at least a few hundred metres long.</string>
+    <string name="error_too_long">This track is longer than %1$s. Split it into stages and analyse them one by one.</string>
+    <string name="error_network">The terrain could not be downloaded. Check your connection, then try again in a minute.</string>
+    <string name="error_size">This file is larger than 25\u00a0MB. Export the track on its own, without photos or other routes.</string>
+    <string name="error_unreadable">This file cannot be opened. It may have been moved or deleted: choose it again.</string>
+
+    <string name="status_ready_none">Analysis finished. No difficult section detected.</string>
+    <plurals name="status_ready">
+        <item quantity="one">Analysis finished. %1$d difficult section detected.</item>
+        <item quantity="other">Analysis finished. %1$d difficult sections detected.</item>
+    </plurals>
+
+    <string name="settings_title">What scares you</string>
+    <string name="settings_presets">How sensitive you are to heights</string>
+    <string name="preset_uneasy">Slightly uneasy</string>
+    <string name="preset_sensitive">Afraid of heights</string>
+    <string name="preset_very">Very afraid</string>
+    <string name="factor_drop">Height of the drop</string>
+    <string name="factor_slope">Steep slope beside me</string>
+    <string name="factor_ridge">Drop on both sides</string>
+    <string name="factor_descent">Steep descent</string>
+    <string name="factor_equipment">Cables, ladders, bridges</string>
+    <string name="strength_none">Not at all</string>
+    <string name="strength_little">Barely</string>
+    <string name="strength_some">A little</string>
+    <string name="strength_much">A lot</string>
+    <string name="strength_extreme">Enormously</string>
+    <string name="settings_reset">Restore settings</string>
+    <string name="settings_show_factors">Adjust each factor</string>
+    <string name="settings_hide_factors">Hide the factors</string>
+
+    <string name="stats_distance">Distance</string>
+    <string name="stats_ascent">Ascent</string>
+    <string name="stats_descent">Descent</string>
+    <string name="stats_altitude">Altitude</string>
+    <string name="stats_range">%1$s to %2$s</string>
+    <string name="stats_exposed">%1$s exposed, or %2$s of the route</string>
+    <string name="stats_terrarium">Coarse terrain here: this route is outside the area covered by IGN. Cliffs and narrow ledges may be missing.</string>
+    <string name="stats_mixed">Part of this route is outside the area covered by IGN. The terrain is coarser there and sections may be missing.</string>
+    <string name="stats_osm_missing">OpenStreetMap did not respond. Cables, ladders and bridges are not taken into account.</string>
+
+    <string name="levels_title">Four levels of difficulty</string>
+    <string name="level_0">Nothing detected</string>
+    <string name="level_1">Noticeable</string>
+    <string name="level_2">Difficult</string>
+    <string name="level_3">Very difficult</string>
+    <string name="level_4">Extreme</string>
+    <string name="level_help_1">You notice the drop, but it does not dominate.</string>
+    <string name="level_help_2">The drop is close or the slope steep.</string>
+    <string name="level_help_3">The drop is high and right beside the path.</string>
+    <string name="level_help_4">Avoid it if heights make you freeze.</string>
+
+    <string name="map_title">3D map of the route</string>
+    <string name="map_empty_title">See where the path runs beside a drop</string>
+    <string name="map_empty_text">Open the track of a hike. Sections that may be hard for someone with a fear of heights will appear on the terrain.</string>
+    <string name="map_layers">Base map</string>
+    <string name="map_contours">Contour lines</string>
+    <string name="layer_ign">IGN map</string>
+    <string name="layer_photo">Photo</string>
+    <string name="map_fullscreen">Full screen</string>
+    <string name="map_leave_fullscreen">Leave full screen</string>
+    <string name="map_whole">Show the whole route</string>
+    <string name="map_legend">Difficulty levels</string>
+    <string name="map_facts">km %1$s, %2$s, alt. %3$s</string>
+    <string name="map_group">%1$d to %2$d</string>
+    <string name="map_show_profile">Show the profile</string>
+    <string name="map_hide_profile">Hide the profile</string>
+    <string name="map_loading">Loading the terrain…</string>
+    <string name="credit_osm">© OpenStreetMap contributors</string>
+    <string name="credit_relief_ign">terrain © IGN</string>
+    <string name="scene_terrain">The terrain could not be shown. Check your connection, then try again.</string>
+    <string name="scene_tiles">Part of the base map is missing. Try another base map, or try again later.</string>
+    <string name="scene_graphics">This device cannot show the 3D map. The profile and the list still work.</string>
+    <string name="scene_retry">Try again</string>
+    <string name="scene_dismiss">Close the message</string>
+
+    <string name="passage_none">No section detected</string>
+    <plurals name="passage_count">
+        <item quantity="one">%1$d section detected</item>
+        <item quantity="other">%1$d sections detected</item>
+    </plurals>
+    <string name="passage_current">Section %1$d of %2$d</string>
+    <string name="passage_previous">Previous section</string>
+    <string name="passage_next">Next section</string>
+
+    <string name="detail_title">The route in detail</string>
+    <string name="detail_show">Show the route in detail</string>
+    <string name="detail_hide">Hide the route in detail</string>
+    <string name="detail_profile">Elevation profile, %1$s, from %2$s to %3$s</string>
+    <string name="detail_from_to">km %1$s to %2$s</string>
+    <string name="detail_none_title">No difficult section detected</string>
+    <string name="detail_none_text">With your settings, nothing stands out. This is not a guarantee: also ask people who know the path.</string>
+    <string name="detail_limits_title">What the analysis cannot see</string>
+    <string name="detail_limits">It can miss the width of the path, vegetation, handrails that are not in OpenStreetMap, snow and small ledges, as well as a drop straight ahead, such as at a viewpoint. Conversely, a steep wooded slope may be reported when it feels safe, because trees do not show in the terrain. The GPS track may also be a few metres off. Left and right follow the direction of the track.</string>
+
+    <string name="calc_open">See the calculation</string>
+    <string name="calc_open_section">See the calculation for section %1$d</string>
+    <string name="calc_title">How section %1$d is scored</string>
+    <string name="calc_title_none">How this route is scored</string>
+    <string name="calc_where">Measured at km %1$s, the highest-scoring point of the section.</string>
+    <string name="calc_where_none">Measured at km %1$s, the highest-scoring point of the route.</string>
+    <string name="calc_factor">Factor</string>
+    <string name="calc_effect">Intensity</string>
+    <string name="calc_weight">Your setting</string>
+    <string name="calc_points">Points</string>
+    <string name="calc_nothing">Nothing measured</string>
+    <string name="calc_range">counts from %1$s, in full at %2$s</string>
+    <string name="calc_reduced">reduced because the edge is far or the slope not very steep</string>
+    <string name="calc_grade">Trail grade in OpenStreetMap: %1$d out of 6</string>
+    <string name="calc_grade_from">counts from 4</string>
+    <string name="calc_score">Score out of 100</string>
+    <string name="calc_from">%1$s from %2$d</string>
+    <string name="calc_how">Intensity multiplied by your setting gives the strength of a factor. The strongest counts first, then each of the others adds its share of what is left up to 100. One strong factor is therefore enough to make a section difficult.</string>
+    <string name="calc_basis">Some thresholds are our own calibration. A low score does not mean the section is free of danger.</string>
+    <string name="close">Close</string>
+
+    <string name="side_left">on the left</string>
+    <string name="side_right">on the right</string>
+    <string name="side_both">on both sides</string>
+    <string name="side_changing">now on the left, now on the right</string>
+    <string name="reason_drop">Up to %1$s of drop %2$s, along a %3$s section</string>
+    <string name="reason_slope">Slope of up to %1$s %2$s</string>
+    <string name="reason_ridge">Ridge, with a drop of up to %1$s on each side</string>
+    <string name="reason_descent">Steep descent, up to %1$s</string>
+    <string name="reason_equipment">Equipped passage: %1$s</string>
+    <string name="reason_grade">Demanding alpine path according to OpenStreetMap</string>
+    <string name="criterion_drop">%1$s drop</string>
+    <string name="criterion_slope">%1$s slope</string>
+    <string name="criterion_ridge">ridge, %1$s drop</string>
+    <string name="criterion_descent">%1$s descent</string>
+    <string name="criterion_grade">demanding alpine path</string>
+
+    <string name="equipment_cable">cable</string>
+    <string name="equipment_ladder">ladder</string>
+    <string name="equipment_assisted">hand supports</string>
+    <string name="equipment_bridge">bridge or footbridge</string>
+    <string name="equipment_road_bridge">road or track bridge</string>
+    <string name="equipment_title">Equipment recorded in OpenStreetMap</string>
+    <string name="equipment_none">No cable, ladder or bridge is recorded there on this route. Some may exist without being recorded.</string>
+
+    <string name="news_title">What’s new</string>
+    <string name="news_updated">The app has been updated</string>
+    <string name="news_again">“What’s new”, in the menu, shows this list again.</string>
+    <string name="news_first_title">The first version for Android</string>
+    <string name="news_first_text">Choose the GPX track of a hike and how sensitive you are to heights: difficult sections appear on the 3D map, on the profile and in a list that explains each score.</string>
+
+    <string name="menu_open">Menu</string>
+    <string name="menu_close">Close the menu</string>
+    <string name="brand_caution">Helps you prepare an outing. It does not guarantee your safety.</string>
+    <string name="brand_language">Language</string>
+    <string name="language_system">Same as the phone</string>
+    <string name="brand_sources">Sources and limits</string>
+    <string name="brand_sources_text">Terrain: IGN LiDAR HD and RGE ALTI in France, Terrain Tiles (Mapzen, AWS) elsewhere. Base maps: IGN and OpenStreetMap. Cables, ladders and bridges: OpenStreetMap contributors, ODbL licence.</string>
+    <string name="brand_method">The thresholds rest partly on studies of visual height intolerance, partly on our own calibration. This is not medical advice.</string>
+    <string name="brand_privacy">Your file stays on this device. IGN, AWS and OpenStreetMap only receive the map areas to load, so the approximate location of the hike.</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_font">Overpass font, SIL OFL 1.1 licence.</string>
+</resources>
