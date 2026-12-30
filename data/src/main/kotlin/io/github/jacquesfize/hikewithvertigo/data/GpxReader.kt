@@ -1,10 +1,10 @@
 package io.github.jacquesfize.hikewithvertigo.data
 
-import io.github.jacquesfize.hikewithvertigo.core.Analysis
 import io.github.jacquesfize.hikewithvertigo.core.GpxErrorCode
 import io.github.jacquesfize.hikewithvertigo.core.GpxException
 import io.github.jacquesfize.hikewithvertigo.core.GpxPoint
 import io.github.jacquesfize.hikewithvertigo.core.ParsedGpx
+import io.github.jacquesfize.hikewithvertigo.core.checkGpx
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 import org.xmlpull.v1.XmlPullParserFactory
@@ -14,22 +14,12 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.UnsupportedEncodingException
 import java.util.Locale
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.asin
-import kotlin.math.cos
-import kotlin.math.hypot
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.pow
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 class FileTooLargeException : IOException("File too large")
 
 object GpxReader {
     const val MAX_BYTES = 25L * 1024 * 1024
-    private const val MIN_LENGTH = 100.0
 
     /**
      * Tracks first, planned routes otherwise. Blocks: call it off the main thread. Does not close the stream.
@@ -39,17 +29,10 @@ object GpxReader {
         val file = readFile(LimitedStream(input, MAX_BYTES))
         val fromTracks = file.tracks.flatMap { it.segments }.usable()
         val segments = fromTracks.ifEmpty { file.routes.flatMap { it.segments }.usable() }
-        if (segments.isEmpty()) throw GpxException(GpxErrorCode.EMPTY)
-
-        val length = segments.sumOf { s -> (1 until s.size).sumOf { haversine(s[it - 1], s[it]) } }
-        if (length < MIN_LENGTH) throw GpxException(GpxErrorCode.TOO_SHORT)
-        if (length > Analysis.MAX_LENGTH_KM * 1000 || extentKm(segments) > Analysis.MAX_EXTENT_KM) {
-            throw GpxException(GpxErrorCode.TOO_LONG)
-        }
         val owners = if (fromTracks.isEmpty()) file.routes else file.tracks
         // An empty first name does not make the next track name the hike
         val name = owners.firstOrNull { it.name != null }?.name?.ifEmpty { null } ?: file.name?.ifEmpty { null }
-        return ParsedGpx(name, segments)
+        return checkGpx(name, segments)
     }
 
     private fun List<List<GpxPoint>>.usable() = filter { it.size > 1 }
@@ -208,32 +191,4 @@ private fun XmlPullParser.readPoint(points: MutableList<GpxPoint>) {
     var ele: String? = null
     children { if (it == "ele" && ele == null) ele = readText() }
     points += GpxPoint(lon = lon, lat = lat, ele = number(ele).takeIf { it.isFinite() })
-}
-
-private const val RAD = PI / 180
-
-/** Great-circle distance in metres. */
-private fun haversine(a: GpxPoint, b: GpxPoint): Double {
-    val s = sin((b.lat - a.lat) * RAD / 2).pow(2) +
-        cos(a.lat * RAD) * cos(b.lat * RAD) * sin((b.lon - a.lon) * RAD / 2).pow(2)
-    return 2 * 6371008.8 * asin(min(1.0, sqrt(s)))
-}
-
-/**
- * Diagonal of the area covered, gaps included, km. The length alone does not limit the
- * terrain to load: far-apart segments, or a line across the date line, add almost nothing to it.
- */
-private fun extentKm(segments: List<List<GpxPoint>>): Double {
-    var minLat = 90.0
-    var maxLat = -90.0
-    var minLon = 180.0
-    var maxLon = -180.0
-    for (s in segments) for (p in s) {
-        minLat = min(minLat, p.lat)
-        maxLat = max(maxLat, p.lat)
-        minLon = min(minLon, p.lon)
-        maxLon = max(maxLon, p.lon)
-    }
-    val widest = if (minLat <= 0 && maxLat >= 0) 0.0 else min(abs(minLat), abs(maxLat))
-    return 111.32 * hypot(maxLat - minLat, (maxLon - minLon) * cos(widest * RAD))
 }

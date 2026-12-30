@@ -6,6 +6,8 @@ import android.graphics.ColorSpace
 import io.github.jacquesfize.hikewithvertigo.core.Bounds
 import io.github.jacquesfize.hikewithvertigo.core.HeightSource
 import io.github.jacquesfize.hikewithvertigo.core.IgnModel
+import io.github.jacquesfize.hikewithvertigo.core.decodeBil
+import io.github.jacquesfize.hikewithvertigo.core.decodeTerrarium
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -18,8 +20,6 @@ import java.io.IOException
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.net.URLEncoder
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 private const val IGN = "https://data.geopf.fr/wms-r"
 private const val TERRARIUM = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium"
@@ -48,7 +48,7 @@ class NetworkHeights(private val http: Http, cacheBytes: Long = 48L * 1024 * 102
 
     override suspend fun ignBlock(model: IgnModel, mercator: Bounds, width: Int, height: Int): FloatArray =
         heights(ignUrl(model, mercator, width, height), http.limits.ignHeights) { url ->
-            http.get(url, IGN_TIMEOUT) { decodeBil(it, width * height) }
+            http.get(url, IGN_TIMEOUT) { readBil(it, width * height) }
         }
 
     override suspend fun terrariumTile(z: Int, x: Int, y: Int): FloatArray? =
@@ -79,20 +79,10 @@ internal fun ignUrl(model: IgnModel, m: Bounds, width: Int, height: Int): String
     return "$IGN?" + query.joinToString("&") { (name, value) -> "$name=${URLEncoder.encode(value, "UTF-8")}" }
 }
 
-/** Both services mark unknown ground with impossible heights. */
-private fun clean(h: Float) = if (h > -1000 && h < 9000) h else Float.NaN
-
-internal fun decodeBil(bytes: ByteArray, cells: Int): FloatArray {
+internal fun readBil(bytes: ByteArray, cells: Int): FloatArray {
     // IGN reports its errors as a text, with a normal status
     if (bytes.size != cells * 4) throw IOException("Unexpected IGN answer")
-    val values = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
-    return FloatArray(cells) { clean(values[it]) }
-}
-
-/** Heights are written in the colours: 256 R + G + B / 256 - 32768. */
-internal fun decodeTerrarium(argb: IntArray) = FloatArray(argb.size) { i ->
-    val colour = argb[i]
-    if (colour ushr 24 == 0) Float.NaN else clean((colour and 0xFFFFFF) / 256f - 32768)
+    return decodeBil(bytes, cells)
 }
 
 internal fun readTerrarium(png: ByteArray): FloatArray {

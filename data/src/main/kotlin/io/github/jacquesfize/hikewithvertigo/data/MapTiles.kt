@@ -8,7 +8,9 @@ import android.graphics.Rect
 import io.github.jacquesfize.hikewithvertigo.core.Bounds
 import io.github.jacquesfize.hikewithvertigo.core.LonLat
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
+import io.github.jacquesfize.hikewithvertigo.core.TilePlan
 import io.github.jacquesfize.hikewithvertigo.core.longestSide
+import io.github.jacquesfize.hikewithvertigo.core.planTiles
 import io.github.jacquesfize.hikewithvertigo.core.toMercatorBounds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -19,9 +21,6 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import kotlin.math.PI
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.log2
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -58,25 +57,6 @@ private val MapLayer.source
         MapLayer.PHOTO -> TileSource.PHOTO
         MapLayer.OSM -> TileSource.OSM
     }
-
-/** Tiles x0..x1 by y0..y1 at zoom [z], each [size] Mercator metres wide. */
-internal class TilePlan(val z: Int, val size: Double, val x0: Int, val x1: Int, val y0: Int, val y1: Int) {
-    val count get() = (x1 - x0 + 1) * (y1 - y0 + 1)
-}
-
-/** Tile range and zoom for an area, about one tile pixel per image pixel. */
-internal fun planTiles(m: Bounds, pixels: Int, maxZoom: Int, maxTiles: Int): TilePlan {
-    var z = min(maxZoom, max(0, ceil(log2((WORLD / TILE) * (pixels / m.longestSide)) - 0.4).toInt()))
-    while (true) {
-        val size = WORLD / (1 shl z)
-        fun index(v: Double) = floor(v / size).toInt().coerceIn(0, (1 shl z) - 1)
-        val plan = TilePlan(
-            z, size, index(m.minX + WORLD / 2), index(m.maxX + WORLD / 2), index(WORLD / 2 - m.maxY), index(WORLD / 2 - m.minY),
-        )
-        if (z == 0 || plan.count <= maxTiles) return plan
-        z--
-    }
-}
 
 /** Map images made of standard tiles. */
 class MapTiles(private val http: Http) {

@@ -32,5 +32,5 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlin.test.junit)
     // Gives local tests Android's real image and XML code: stubs could not show altered heights
-    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation(libs.robolectric)
 }

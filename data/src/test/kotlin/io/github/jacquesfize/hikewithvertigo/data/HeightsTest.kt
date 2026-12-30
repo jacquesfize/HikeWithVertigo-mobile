@@ -2,6 +2,7 @@ package io.github.jacquesfize.hikewithvertigo.data
 
 import io.github.jacquesfize.hikewithvertigo.core.Bounds
 import io.github.jacquesfize.hikewithvertigo.core.IgnModel
+import io.github.jacquesfize.hikewithvertigo.core.decodeTerrarium
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -35,8 +36,8 @@ class HeightsTest {
     private suspend fun NetworkHeights.one(index: Int = 0) = ignBlock(IgnModel.LIDAR, block(index), 2, 1)
 
     @Test fun decodesBothFormats() {
-        assertContentEquals(floatArrayOf(1234.5f, Float.NaN), decodeBil(bil(1234.5f, -99999f), 2))
-        assertFailsWith<IOException> { decodeBil(ByteArray(4), 2) }
+        assertContentEquals(floatArrayOf(1234.5f, Float.NaN), readBil(bil(1234.5f, -99999f), 2))
+        assertFailsWith<IOException> { readBil(ByteArray(4), 2) }
         assertContentEquals(
             floatArrayOf(1234.5f, Float.NaN, Float.NaN), decodeTerrarium(intArrayOf(0xFF84D280.toInt(), 0xFF000000.toInt(), 0)),
         )

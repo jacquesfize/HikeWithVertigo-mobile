@@ -3,6 +3,7 @@ package io.github.jacquesfize.hikewithvertigo.data
 import io.github.jacquesfize.hikewithvertigo.core.Bounds
 import io.github.jacquesfize.hikewithvertigo.core.LonLat
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
+import io.github.jacquesfize.hikewithvertigo.core.planTiles
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import org.junit.runner.RunWith
