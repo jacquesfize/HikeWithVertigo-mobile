@@ -11,7 +11,8 @@ For the detection method, map service pitfalls and design, read `web/CLAUDE.md` 
 | 0. Gradle project, empty app | done |
 | 1. Reference data | done |
 | 1. Shared contracts in Kotlin | done |
-| 2. In parallel: `:core`, `:data`, `:render`, `:app` | in progress |
+| 2. `:core` and `:data` | done |
+| 2. `:render` and `:app` | in progress |
 | 3. Assembly: first usable version | to do |
 | 4. In parallel: walk, exports, offline hikes, GPS and alerts | to do |
 | 5. Finish. 6. Signed APK | to do |
@@ -25,6 +26,7 @@ Update this table and the rest of this file with each step.
 | Fetch the submodule (new clone or worktree) | `git submodule update --init` |
 | Types and tests | `./gradlew check assembleDebug` |
 | Tests of `:core` only, a few seconds | `./gradlew :core:jvmTest` |
+| Try the real services, seldom (they are free and shared) | `./gradlew :data:testDebugUnitTest -Dlive=true --tests '*LiveTest'` |
 | One test class | `./gradlew :core:jvmTest --tests '*ContractsTest'` |
 | Install on the phone or emulator | `./gradlew :app:installDebug` |
 | Record the reference data again (Docker, network) | `./tools/golden/run.sh` |
@@ -41,6 +43,14 @@ Update this table and the rest of this file with each step.
 - `:data`: network, GPX reading, storage. Implements `HeightSource` and `OsmSource`.
 - `:render`: OpenGL ES 3 scenes. `Contracts.kt` is what `:app` sees; its `SceneSource` is implemented in `:app` over `:data`.
 - `:app`: Compose, exports, GPS.
+
+Using them together:
+
+- `runAnalysis(gpx, heights, osm)` then `scoreTrek(trek, settings)` is the whole computing. Progress comes from a background thread.
+- Create **one** `Http` for the whole app: it holds the request limits and the disk cache.
+- Height arrays from `NetworkHeights` are shared with its memory cache: never change them.
+- To save a hike, build new loaders over `http.recording(recorder)`: those in use answer from memory, so the recorder would miss blocks.
+- Never compare coordinates by equality with recorded ones: `tan` and `ln` differ in the last digit from JavaScript.
 
 Versions are in `gradle/libs.versions.toml`. `compileSdk` is 37.2 because Compose refuses 37.0; the target stays 37.
 Kotlin comes with AGP in Android modules: do not add the `kotlin-android` plugin.

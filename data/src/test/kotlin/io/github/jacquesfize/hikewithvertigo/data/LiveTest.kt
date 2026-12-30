@@ -6,12 +6,16 @@ import io.github.jacquesfize.hikewithvertigo.core.LonLat
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
 import io.github.jacquesfize.hikewithvertigo.core.mercatorX
 import io.github.jacquesfize.hikewithvertigo.core.mercatorY
+import io.github.jacquesfize.hikewithvertigo.core.presetSettings
+import io.github.jacquesfize.hikewithvertigo.core.runAnalysis
+import io.github.jacquesfize.hikewithvertigo.core.scoreTrek
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.floor
@@ -67,5 +71,14 @@ class LiveTest {
         val elements = assertNotNull(OverpassClient(http).query(query))
         println("LIVE overpass: ${elements.size} ways, first ${elements.firstOrNull()?.tags}")
         assertTrue(elements.isNotEmpty() && elements.all { it.geometry.size > 1 })
+    }
+
+    /** From the file to the score. The web app finds 601 m, 19 %; the services may update their data. */
+    @Test fun wholeTrail() = runBlocking {
+        val gpx = File(System.getProperty("exampleGpx")!!).inputStream().use(GpxReader::parse)
+        val trek = runAnalysis(gpx, NetworkHeights(http), OverpassClient(http))
+        val exposed = scoreTrek(trek, presetSettings()).sections.sumOf { it.length }
+        println("LIVE trail: $exposed m exposed of ${trek.stats.length} m, terrain ${trek.terrain}, OpenStreetMap ${trek.osmAvailable}")
+        assertTrue(abs(exposed - 601) < 30)
     }
 }
