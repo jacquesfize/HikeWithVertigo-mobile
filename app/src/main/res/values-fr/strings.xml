@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    French lives in values/. This file only tells Android that French exists: without it, a phone set to
+    French then English would pick values-en, the only language it can see by name.
+-->
+<resources>
+    <string name="locale_tag">fr</string>
+</resources>

@@ -1,0 +1,265 @@
+package io.github.jacquesfize.hikewithvertigo.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import io.github.jacquesfize.hikewithvertigo.R
+import io.github.jacquesfize.hikewithvertigo.core.MapLayer
+import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
+import io.github.jacquesfize.hikewithvertigo.core.Spot
+import io.github.jacquesfize.hikewithvertigo.core.TerrainSource
+import io.github.jacquesfize.hikewithvertigo.render.Overview
+import io.github.jacquesfize.hikewithvertigo.render.OverviewListener
+import io.github.jacquesfize.hikewithvertigo.render.SceneError
+import io.github.jacquesfize.hikewithvertigo.state.MapMove
+import io.github.jacquesfize.hikewithvertigo.state.OpenTrek
+import io.github.jacquesfize.hikewithvertigo.state.TrekUiState
+import io.github.jacquesfize.hikewithvertigo.state.TrekViewModel
+
+private val Margin = 10.dp
+
+/** Who must be named on a 3D view, map first, then terrain when it comes from elsewhere. */
+@Composable
+internal fun Credits(layer: MapLayer, terrain: TerrainSource, modifier: Modifier = Modifier) {
+    val ign = stringResource(R.string.credit_ign) to "https://geoservices.ign.fr/"
+    val osm = stringResource(R.string.credit_osm) to "https://www.openstreetmap.org/copyright"
+    val relief = stringResource(R.string.credit_relief_ign) to ign.second
+    val list = if (layer != MapLayer.OSM) listOf(ign) else if (terrain == TerrainSource.TERRARIUM) listOf(osm) else listOf(osm, relief)
+    Text(
+        buildAnnotatedString {
+            list.forEachIndexed { i, (name, address) ->
+                if (i > 0) append(", ")
+                withLink(LinkAnnotation.Url(address, TextLinkStyles(SpanStyle(color = Palette.Ink)))) { append(name) }
+            }
+        },
+        modifier.background(Palette.Panel, RoundedCornerShape(topStart = 5.dp)).padding(start = 10.dp, end = 12.dp, top = 3.dp, bottom = 3.dp),
+        style = Type.Tiny,
+    )
+}
+
+/**
+ * The 3D map and what lies over it: labels, buttons, profile.
+ * [safe] keeps the controls clear of the system bars and of the sheet; the map itself goes under them.
+ * [ownCredits] is false when the sheet carries them.
+ */
+@Composable
+internal fun MapArea(
+    state: TrekUiState, trek: OpenTrek, scored: ScoredTrek, model: TrekViewModel, parts: AppParts, safe: PaddingValues, ownCredits: Boolean,
+    fullscreen: Boolean, onFullscreen: (Boolean) -> Unit, onMenu: (() -> Unit)?, modifier: Modifier = Modifier,
+) = BoxWithConstraints(modifier) {
+    var spots by remember { mutableStateOf(MapSpots()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<SceneError?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+    var overview by remember { mutableStateOf<Overview?>(null) }
+    val title = stringResource(R.string.map_title)
+
+    AndroidView(
+        factory = { context ->
+            parts.overview(context).also { view ->
+                val map = view as Overview
+                map.listener = object : OverviewListener {
+                    override fun onSelect(sectionId: String) = model.select(sectionId)
+                    override fun onSpots(spots: List<Spot>, trail: FloatArray) { spots(MapSpots(spots, trail)) }
+                    override fun onLoading(loading: Boolean) { loading(loading) }
+                    override fun onError(error: SceneError) { error(error) }
+                    private fun spots(value: MapSpots) { spots = value }
+                    private fun loading(value: Boolean) { loading = value }
+                    private fun error(value: SceneError) { error = value }
+                }
+                overview = map
+            }
+        },
+        modifier = Modifier.fillMaxSize().semantics { contentDescription = title },
+        onRelease = { view ->
+            (view as Overview).listener = null
+            overview = null
+            (view as? AutoCloseable)?.close()
+        },
+    )
+    Follow(overview, state, trek, scored, model, attempt)
+
+    // Panels lying over the map: the view is centred in what they leave free
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val left = safe.calculateLeftPadding(direction) + Margin
+    val right = safe.calculateRightPadding(direction) + Margin
+    val top = safe.calculateTopPadding() + Margin
+    var bar by remember { mutableStateOf(IntSize.Zero) }
+    var tools by remember { mutableStateOf(IntSize.Zero) }
+    var foot by remember { mutableStateOf(IntSize.Zero) }
+    val covered = with(density) { top + bar.height.toDp() to safe.calculateBottomPadding() + foot.height.toDp() }
+    LaunchedEffect(overview, covered) { with(density) { overview?.setInsets(covered.first.roundToPx(), covered.second.roundToPx()) } }
+    val area = with(density) {
+        val corner = tools.width.toDp().value to tools.height.toDp().value
+        LabelArea(
+            (left - 2.dp).value, covered.first.value + 6, (maxWidth - right + 2.dp).value, (maxHeight - covered.second).value - 6,
+            LabelBox((maxWidth - right).value - corner.first, top.value, corner.first, corner.second),
+        )
+    }
+    SpotLabels(
+        { spots }, state.sections, state.selected, { trek.analysis.samples[it.peak].ele }, area, model::select, model::visit, parts.slots.walkButton,
+    )
+
+    Row(Modifier.fillMaxWidth().padding(start = left, end = right, top = top), Arrangement.spacedBy(8.dp)) {
+        // Before the buttons in the reading order
+        MapBar(state, model, wide = this@BoxWithConstraints.maxWidth >= 560.dp, Modifier.weight(1f).onSizeChanged { bar = it })
+        // The button that comes and goes is last, so that the others never move
+        Column(Modifier.onSizeChanged { tools = it }, Arrangement.spacedBy(6.dp)) {
+            if (onMenu != null && !fullscreen) RoundButton(AppIcon.MENU, stringResource(R.string.menu_open), onMenu, Modifier.panel())
+            ToggleButton(AppIcon.CONTOURS, stringResource(R.string.map_contours), state.contours, model::setContours)
+            RoundButton(
+                if (fullscreen) AppIcon.FULLSCREEN_EXIT else AppIcon.FULLSCREEN,
+                stringResource(if (fullscreen) R.string.map_leave_fullscreen else R.string.map_fullscreen), { onFullscreen(!fullscreen) }, Modifier.panel(),
+            )
+            parts.slots.position?.invoke()
+            if (state.selected != null || state.move is MapMove.ToSamples) RoundButton(AppIcon.WHOLE, stringResource(R.string.map_whole), model::unselect, Modifier.panel())
+        }
+    }
+
+    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = safe.calculateBottomPadding()).onSizeChanged { foot = it }) {
+        ProfilePanel(state, trek, scored, model, this@BoxWithConstraints.maxHeight, Modifier.padding(start = left, end = right, bottom = 6.dp))
+        if (ownCredits) Credits(state.layer, trek.analysis.terrain, Modifier.align(Alignment.End))
+    }
+
+    val problem = error
+    if (problem != null) SceneMessage(problem, { error = null }, Modifier.align(Alignment.Center)) {
+        error = null
+        attempt++
+    } else if (loading) Text(
+        stringResource(R.string.map_loading),
+        Modifier.align(Alignment.Center).panel().padding(horizontal = 20.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        fontWeight = FontWeight.SemiBold,
+    )
+    parts.slots.overMap?.invoke(this)
+}
+
+/** Passes each change on to the map. The effects run in this order when the map is new. */
+@Composable
+private fun Follow(map: Overview?, state: TrekUiState, trek: OpenTrek, scored: ScoredTrek, model: TrekViewModel, attempt: Int) {
+    val levels by rememberUpdatedState(scored)
+    LaunchedEffect(map, state.layer, attempt) { map?.setLayer(state.layer) }
+    LaunchedEffect(map, state.contours) { map?.setContours(state.contours) }
+    LaunchedEffect(map, trek, attempt) { map?.setTrek(trek.analysis, levels) }
+    LaunchedEffect(map, scored) { map?.setLevels(scored) }
+    LaunchedEffect(map, trek, state.move, attempt) {
+        when (val move = state.move) {
+            null -> Unit
+            is MapMove.ToSection -> map?.select(move.section)
+            is MapMove.ToSamples -> map?.visit(move.from, move.to)
+            is MapMove.Whole -> map?.select(null)
+        }
+    }
+    LaunchedEffect(map) { model.hovered.collect { map?.hover(it) } }
+}
+
+/** Base map and steps from one section to the next. */
+@Composable
+private fun MapBar(state: TrekUiState, model: TrekViewModel, wide: Boolean, modifier: Modifier) =
+    FlowRow(modifier, Arrangement.spacedBy(8.dp), Arrangement.spacedBy(6.dp)) {
+        val layers = listOf(
+            Option(MapLayer.IGN, stringResource(R.string.layer_ign)), Option(MapLayer.PHOTO, stringResource(R.string.layer_photo)),
+            Option(MapLayer.OSM, stringResource(R.string.layer_osm)),
+        )
+        val legend = stringResource(R.string.map_layers)
+        if (wide && !largeText()) SegmentedControl(legend, layers, state.layer, model::setLayer, Modifier.widthIn(max = 330.dp))
+        else DropdownButton(legend, layers, state.layer, model::setLayer)
+
+        val count = state.sections.size
+        if (count == 0) return@FlowRow
+        val formats = rememberFormats()
+        Row(Modifier.panel(), verticalAlignment = Alignment.CenterVertically) {
+            RoundButton(AppIcon.PREVIOUS, stringResource(R.string.passage_previous), { model.selectNext(-1) }, enabled = count > 1)
+            Text(
+                state.selected?.let { stringResource(R.string.passage_current, state.sections.indexOf(it) + 1, count) } ?: formats.sectionCount(count),
+                Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
+                textAlign = TextAlign.Center, style = Type.Small, fontWeight = FontWeight.Bold,
+            )
+            RoundButton(AppIcon.NEXT, stringResource(R.string.passage_next), { model.selectNext(1) }, enabled = count > 1)
+        }
+    }
+
+@Composable
+private fun ProfilePanel(state: TrekUiState, trek: OpenTrek, scored: ScoredTrek, model: TrekViewModel, room: Dp, modifier: Modifier) =
+    Column(modifier.fillMaxWidth().panel().padding(start = 8.dp, end = 4.dp, bottom = 4.dp)) {
+        // A phone held sideways has no room for the map, its buttons and the profile, nor has very large text: it starts folded there
+        val tight = room < 480.dp || largeText()
+        var shown by rememberSaveable(tight) { mutableStateOf(!tight) }
+        val formats = rememberFormats()
+        val legend = stringResource(R.string.map_legend)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(Modifier.weight(1f).padding(vertical = 4.dp).semantics { contentDescription = legend }, Arrangement.spacedBy(10.dp)) {
+                for (level in 4 downTo 1) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LevelMark(level)
+                    Text(formats.level(level), style = Type.Tiny, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            RoundButton(if (shown) AppIcon.DOWN else AppIcon.UP, stringResource(if (shown) R.string.map_hide_profile else R.string.map_show_profile), { shown = !shown })
+        }
+        if (shown) ElevationProfile(
+            trek, scored, state.selected?.id, model.hovered, model::hover, model::select, { model.visit(it) },
+            Modifier.fillMaxWidth().padding(end = 4.dp).height(if (room >= 900.dp) 150.dp else 118.dp),
+        )
+    }
+
+@Composable
+private fun SceneMessage(error: SceneError, onDismiss: () -> Unit, modifier: Modifier, onRetry: () -> Unit) = Column(
+    modifier.padding(16.dp).widthIn(max = 352.dp).panel().padding(start = 16.dp, bottom = 16.dp),
+) {
+    Row {
+        Text(
+            stringResource(
+                when (error) {
+                    SceneError.TERRAIN -> R.string.scene_terrain
+                    SceneError.TILES -> R.string.scene_tiles
+                    SceneError.GRAPHICS -> R.string.scene_graphics
+                },
+            ),
+            Modifier.weight(1f).padding(top = 16.dp).semantics { liveRegion = LiveRegionMode.Assertive },
+        )
+        RoundButton(AppIcon.CLOSE, stringResource(R.string.scene_dismiss), onDismiss)
+    }
+    if (error != SceneError.GRAPHICS) AppButton(stringResource(R.string.scene_retry), onRetry, Modifier.padding(top = 12.dp), main = true)
+}

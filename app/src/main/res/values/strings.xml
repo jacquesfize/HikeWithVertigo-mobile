@@ -1,1 +1,184 @@
-<resources><string name="app_name" translatable="false">HikeWithVertigo</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French, the default language. \u00a0 is the French non-breaking space before : ; ? ! % and units. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string name="app_name" translatable="false">HikeWithVertigo</string>
+    <!-- Language of the texts on screen: numbers follow it, not the one of the phone -->
+    <string name="locale_tag">fr</string>
+
+    <string name="upload_choose">Choisir un fichier GPX</string>
+    <string name="upload_change">Changer de trace</string>
+    <string name="upload_example">Essayer l’exemple\u00a0: Dent de Crolles</string>
+    <string name="upload_privacy">Votre fichier reste sur cet appareil. Les services de carte ne reçoivent que le secteur approximatif.</string>
+    <string name="upload_previous_kept">La trace précédente reste affichée.</string>
+    <string name="step_read">Lecture du fichier</string>
+    <string name="step_terrain">Téléchargement du relief</string>
+    <string name="step_osm">Recherche des câbles et échelles</string>
+    <string name="step_metrics">Mesure du vide le long du sentier</string>
+    <string name="error_invalid">Ce fichier n’est pas un GPX lisible. Exportez de nouveau la trace depuis votre application de randonnée, au format GPX.</string>
+    <string name="error_empty">Ce GPX ne contient aucune trace, peut-être seulement des points de repère. Exportez l’itinéraire comme trace.</string>
+    <string name="error_too_short">Cette trace est trop courte pour être analysée. Choisissez un parcours d’au moins quelques centaines de mètres.</string>
+    <string name="error_too_long">Cette trace dépasse %1$s. Découpez-la en étapes, puis analysez-les une par une.</string>
+    <string name="error_network">Le relief n’a pas pu être téléchargé. Vérifiez votre connexion, puis réessayez dans une minute.</string>
+    <string name="error_size">Ce fichier dépasse 25\u00a0Mo. Exportez la trace seule, sans photos ni autres parcours.</string>
+    <string name="error_unreadable">Ce fichier ne peut pas être ouvert. Il a pu être déplacé ou supprimé\u00a0: choisissez-le de nouveau.</string>
+
+    <string name="status_ready_none">Analyse terminée. Aucun passage difficile détecté.</string>
+    <plurals name="status_ready">
+        <item quantity="one">Analyse terminée. %1$d passage difficile détecté.</item>
+        <item quantity="many">Analyse terminée. %1$d passages difficiles détectés.</item>
+        <item quantity="other">Analyse terminée. %1$d passages difficiles détectés.</item>
+    </plurals>
+
+    <string name="settings_title">Ce qui vous fait peur</string>
+    <string name="settings_presets">Votre sensibilité au vide</string>
+    <string name="preset_uneasy">Gêne légère</string>
+    <string name="preset_sensitive">Vertige marqué</string>
+    <string name="preset_very">Vertige fort</string>
+    <string name="factor_drop">Hauteur du vide</string>
+    <string name="factor_slope">Pente raide à côté</string>
+    <string name="factor_ridge">Vide des deux côtés</string>
+    <string name="factor_descent">Descente raide</string>
+    <string name="factor_equipment">Câbles, échelles, ponts</string>
+    <string name="strength_none">Pas du tout</string>
+    <string name="strength_little">À peine</string>
+    <string name="strength_some">Un peu</string>
+    <string name="strength_much">Beaucoup</string>
+    <string name="strength_extreme">Énormément</string>
+    <string name="settings_reset">Rétablir les réglages</string>
+    <string name="settings_show_factors">Régler chaque critère</string>
+    <string name="settings_hide_factors">Masquer les critères</string>
+
+    <string name="stats_distance">Distance</string>
+    <string name="stats_ascent">Montée</string>
+    <string name="stats_descent">Descente</string>
+    <string name="stats_altitude">Altitude</string>
+    <string name="stats_range">de %1$s à %2$s</string>
+    <string name="stats_exposed">%1$s exposés, soit %2$s du parcours</string>
+    <string name="stats_terrarium">Relief peu précis ici\u00a0: ce parcours sort de la zone couverte par l’IGN. Des falaises et des vires étroites peuvent manquer.</string>
+    <string name="stats_mixed">Une partie du parcours sort de la zone couverte par l’IGN. Le relief y est moins précis et des passages peuvent manquer.</string>
+    <string name="stats_osm_missing">OpenStreetMap n’a pas répondu. Les câbles, échelles et ponts ne sont pas pris en compte.</string>
+
+    <string name="levels_title">Quatre niveaux de difficulté</string>
+    <string name="level_0">Rien de détecté</string>
+    <string name="level_1">Sensible</string>
+    <string name="level_2">Difficile</string>
+    <string name="level_3">Très difficile</string>
+    <string name="level_4">Extrême</string>
+    <string name="level_help_1">Le vide se remarque, sans dominer.</string>
+    <string name="level_help_2">Le vide est proche ou la pente raide.</string>
+    <string name="level_help_3">Le vide est haut et tout près du sentier.</string>
+    <string name="level_help_4">À éviter si le vide vous bloque.</string>
+
+    <string name="map_title">Carte 3D du parcours</string>
+    <string name="map_empty_title">Voyez où le sentier longe le vide</string>
+    <string name="map_empty_text">Ouvrez la trace d’une randonnée. Les passages difficiles pour une personne sujette au vertige apparaîtront sur le relief.</string>
+    <string name="map_layers">Fond de carte</string>
+    <string name="map_contours">Courbes de niveau</string>
+    <string name="layer_ign">Plan IGN</string>
+    <string name="layer_photo">Photo</string>
+    <string name="layer_osm" translatable="false">OpenStreetMap</string>
+    <string name="map_fullscreen">Plein écran</string>
+    <string name="map_leave_fullscreen">Quitter le plein écran</string>
+    <string name="map_whole">Voir tout le parcours</string>
+    <string name="map_legend">Niveaux de difficulté</string>
+    <string name="map_facts">km %1$s, %2$s, alt. %3$s</string>
+    <!-- Numbers of neighbouring sections under one label -->
+    <string name="map_group">%1$d à %2$d</string>
+    <string name="map_show_profile">Afficher le profil</string>
+    <string name="map_hide_profile">Masquer le profil</string>
+    <string name="map_loading">Chargement du relief…</string>
+    <string name="credit_ign" translatable="false">© IGN – Géoplateforme</string>
+    <string name="credit_osm">© les contributeurs d’OpenStreetMap</string>
+    <string name="credit_relief_ign">relief © IGN</string>
+    <string name="scene_terrain">Le relief n’a pas pu être affiché. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="scene_tiles">Une partie du fond de carte manque. Essayez un autre fond ou réessayez plus tard.</string>
+    <string name="scene_graphics">Cet appareil ne peut pas afficher la carte 3D. Le profil et la liste restent utilisables.</string>
+    <string name="scene_retry">Réessayer</string>
+    <string name="scene_dismiss">Fermer le message</string>
+
+    <string name="passage_none">Aucun passage détecté</string>
+    <plurals name="passage_count">
+        <item quantity="one">%1$d passage détecté</item>
+        <item quantity="many">%1$d passages détectés</item>
+        <item quantity="other">%1$d passages détectés</item>
+    </plurals>
+    <string name="passage_current">Passage %1$d sur %2$d</string>
+    <string name="passage_previous">Passage précédent</string>
+    <string name="passage_next">Passage suivant</string>
+
+    <string name="detail_title">Le détail du parcours</string>
+    <string name="detail_show">Afficher le détail du parcours</string>
+    <string name="detail_hide">Masquer le détail du parcours</string>
+    <string name="detail_profile">Profil altimétrique, %1$s, de %2$s à %3$s</string>
+    <string name="detail_from_to">km %1$s à %2$s</string>
+    <string name="detail_none_title">Aucun passage difficile détecté</string>
+    <string name="detail_none_text">Avec vos réglages, rien ne ressort. Ce n’est pas une garantie\u00a0: renseignez-vous aussi auprès de personnes qui connaissent le sentier.</string>
+    <string name="detail_limits_title">Ce que l’analyse ne voit pas</string>
+    <string name="detail_limits">La largeur du sentier, la végétation, les mains courantes absentes d’OpenStreetMap, la neige et les petites vires peuvent lui échapper, tout comme un vide situé droit devant, à un belvédère par exemple. À l’inverse, une pente raide et boisée peut être signalée à tort, car les arbres ne sont pas visibles dans le relief. La trace GPS peut aussi être décalée de quelques mètres. Gauche et droite s’entendent dans le sens de la trace.</string>
+
+    <string name="calc_open">Voir le calcul</string>
+    <string name="calc_open_section">Voir le calcul du passage %1$d</string>
+    <string name="calc_title">Comment le passage %1$d est noté</string>
+    <string name="calc_title_none">Comment ce parcours est noté</string>
+    <string name="calc_where">Mesures au km %1$s, là où la note du passage est la plus haute.</string>
+    <string name="calc_where_none">Mesures au km %1$s, là où la note du parcours est la plus haute.</string>
+    <string name="calc_factor">Critère</string>
+    <string name="calc_effect">Intensité</string>
+    <string name="calc_weight">Votre réglage</string>
+    <string name="calc_points">Points</string>
+    <string name="calc_nothing">Rien de mesuré</string>
+    <string name="calc_range">compte dès %1$s, au maximum à %2$s</string>
+    <string name="calc_reduced">réduit car le bord est éloigné ou la pente peu raide</string>
+    <string name="calc_grade">Difficulté du sentier selon OpenStreetMap\u00a0: %1$d sur 6</string>
+    <string name="calc_grade_from">compte dès 4</string>
+    <string name="calc_score">Note sur 100</string>
+    <!-- Name of a level, then the score where it starts -->
+    <string name="calc_from">%1$s dès %2$d</string>
+    <string name="calc_how">L’intensité multipliée par votre réglage donne la force du critère. Le plus fort compte en premier, puis chacun des suivants ajoute sa part de ce qui reste jusqu’à 100. Un seul critère fort suffit donc à rendre un passage difficile.</string>
+    <string name="calc_basis">Les seuils sont en partie nos propres réglages. Une note basse ne veut pas dire que le passage est sans danger.</string>
+    <string name="close">Fermer</string>
+
+    <string name="side_left">à gauche</string>
+    <string name="side_right">à droite</string>
+    <string name="side_both">des deux côtés</string>
+    <string name="side_changing">tantôt à gauche, tantôt à droite</string>
+    <string name="reason_drop">Jusqu’à %1$s de vide %2$s, sur un passage de %3$s</string>
+    <string name="reason_slope">Pente allant jusqu’à %1$s %2$s</string>
+    <string name="reason_ridge">Passage en crête, jusqu’à %1$s de vide de chaque côté</string>
+    <string name="reason_descent">Descente raide, jusqu’à %1$s</string>
+    <string name="reason_equipment">Passage équipé\u00a0: %1$s</string>
+    <string name="reason_grade">Sentier alpin exigeant selon OpenStreetMap</string>
+    <string name="criterion_drop">%1$s de vide</string>
+    <string name="criterion_slope">pente à %1$s</string>
+    <string name="criterion_ridge">crête, %1$s de vide</string>
+    <string name="criterion_descent">descente à %1$s</string>
+    <string name="criterion_grade">sentier alpin exigeant</string>
+
+    <string name="equipment_cable">câble</string>
+    <string name="equipment_ladder">échelle</string>
+    <string name="equipment_via_ferrata" translatable="false">via ferrata</string>
+    <string name="equipment_assisted">aménagements pour les mains</string>
+    <string name="equipment_bridge">pont ou passerelle</string>
+    <string name="equipment_road_bridge">pont de route ou de piste</string>
+    <string name="equipment_title">Équipements indiqués dans OpenStreetMap</string>
+    <string name="equipment_none">Aucun câble, échelle ou pont n’y est indiqué sur ce parcours. Il peut en exister qui n’y figurent pas.</string>
+
+    <string name="news_title">Nouveautés</string>
+    <string name="news_updated">L’application a été mise à jour</string>
+    <string name="news_again">«\u00a0Nouveautés\u00a0», dans le menu, permet de relire cette liste.</string>
+    <string name="news_first_title">La première version pour Android</string>
+    <string name="news_first_text">Choisissez la trace GPX d’une randonnée et votre sensibilité au vide\u00a0: les passages difficiles apparaissent sur la carte 3D, sur le profil et dans une liste qui explique chaque note.</string>
+
+    <string name="menu_open">Menu</string>
+    <string name="menu_close">Fermer le menu</string>
+    <string name="brand_caution">Une aide pour préparer une sortie, pas une garantie de sécurité.</string>
+    <string name="brand_language">Langue</string>
+    <string name="language_system">Celle du téléphone</string>
+    <string name="brand_sources">Sources et limites</string>
+    <string name="brand_sources_text">Relief\u00a0: IGN LiDAR HD et RGE ALTI en France, Terrain Tiles (Mapzen, AWS) ailleurs. Fonds de carte\u00a0: IGN et OpenStreetMap. Câbles, échelles et ponts\u00a0: contributeurs d’OpenStreetMap, licence ODbL.</string>
+    <string name="brand_method">Les seuils s’appuient en partie sur des études du vertige visuel, en partie sur nos propres réglages. Ce n’est pas un avis médical.</string>
+    <string name="brand_privacy">Votre fichier reste sur cet appareil. L’IGN, AWS et OpenStreetMap reçoivent seulement les zones de carte à charger, donc le secteur approximatif du parcours.</string>
+    <string name="about_title">À propos</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_font">Police Overpass, licence SIL OFL 1.1.</string>
+</resources>
