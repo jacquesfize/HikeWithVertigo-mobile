@@ -44,6 +44,8 @@ internal data class Camera(
     val height: Double,
     /** Moves the picture up by this much: centres it in what the panels leave free. */
     val offsetY: Double = 0.0,
+    /** The same to the left, clear of the buttons on the right. */
+    val offsetX: Double = 0.0,
     /** Vertical, degrees. */
     val fov: Double = 40.0,
     val near: Double = 1.0,
@@ -61,14 +63,14 @@ internal data class Camera(
     fun project(p: Vec3): ScreenPoint {
         val d = p - position
         val depth = -(d dot back)
-        val x = width / 2 * (1 + (d dot right) / (depth * tan * aspect))
+        val x = width / 2 * (1 + (d dot right) / (depth * tan * aspect)) - offsetX
         val y = height / 2 * (1 - (d dot up) / (depth * tan)) - offsetY
         return ScreenPoint(x, y, depth, depth in near..far && x in 0.0..width && y in 0.0..height)
     }
 
     /** Direction of the ground seen at a place of the screen. */
     fun ray(x: Double, y: Double): Vec3 =
-        (right * ((x / width * 2 - 1) * tan * aspect) + up * ((1 - (y + offsetY) / height * 2) * tan) - back).normalized()
+        (right * (((x + offsetX) / width * 2 - 1) * tan * aspect) + up * ((1 - (y + offsetY) / height * 2) * tan) - back).normalized()
 
     /** Metres of a thing this far away that cover one unit of the screen. */
     fun unit(depth: Double) = 2 * depth * tan / height
@@ -84,7 +86,7 @@ internal data class Camera(
 
     fun projectionMatrix(): FloatArray = doubleArrayOf(
         1 / (tan * aspect), 0.0, 0.0, 0.0, 0.0, 1 / tan, 0.0, 0.0,
-        0.0, -2 * offsetY / height, -(far + near) / (far - near), -1.0,
+        2 * offsetX / width, -2 * offsetY / height, -(far + near) / (far - near), -1.0,
         0.0, 0.0, -2 * far * near / (far - near), 0.0,
     ).toFloats()
 
@@ -143,14 +145,14 @@ internal class View(val target: Vec3, val position: Vec3)
 /**
  * Smallest distance showing all [points] from a given side, with a clear line of sight.
  * [elevation] is the height angle in degrees, raised when the terrain hides the target.
- * [margin] is the free space around the points, 1 = none. [free] is the share of the height not covered by panels.
+ * [margin] is the free space around the points, 1 = none. [free] and [freeAcross] are the shares of the height and width not covered by panels.
  */
 internal fun frameView(
     camera: Camera, points: List<Vec3>, target: Vec3, from: Direction, elevation: Int, minDistance: Double,
-    heightAt: HeightAt, margin: Double = 1.15, free: Double = 1.0,
+    heightAt: HeightAt, margin: Double = 1.15, free: Double = 1.0, freeAcross: Double = 1.0,
 ): View {
     val tanV = camera.tan / margin * free
-    val tanH = camera.tan / margin * camera.aspect
+    val tanH = camera.tan / margin * camera.aspect * freeAcross
     lateinit var view: View
     for (degrees in elevation..70 step 6) {
         val e = degrees * PI / 180

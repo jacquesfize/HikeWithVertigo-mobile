@@ -190,6 +190,18 @@ class OverviewViewTest {
         assertDrawn()
     }
 
+    @Test fun aNewHikeMayOpenWhileASectionIsShown() {
+        main { map.select(activity.fixture.second.sections[0]) }
+        rest()
+        main {
+            map.setTrek(activity.fixture.first.copy(), activity.fixture.second)
+            // Panels change size at that moment, before the new hike is loaded
+            map.setInsets(100, 300, 50)
+        }
+        rest()
+        assertDrawn()
+    }
+
     /** The checks of the invented map are in the picture: it is draped, and the picture is not upside down. */
     private fun assertDrawn() {
         val picture = runBlocking { withContext(Dispatchers.Main) { map.capture() } }

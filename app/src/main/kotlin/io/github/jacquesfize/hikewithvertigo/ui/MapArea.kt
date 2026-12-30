@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.jacquesfize.hikewithvertigo.R
+import io.github.jacquesfize.hikewithvertigo.core.LabelArea
+import io.github.jacquesfize.hikewithvertigo.core.LabelBox
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
 import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
 import io.github.jacquesfize.hikewithvertigo.core.Spot
@@ -131,12 +133,13 @@ internal fun MapArea(
     var tools by remember { mutableStateOf(IntSize.Zero) }
     var foot by remember { mutableStateOf(IntSize.Zero) }
     val covered = with(density) { top + bar.height.toDp() to safe.calculateBottomPadding() + foot.height.toDp() }
-    LaunchedEffect(overview, covered) { with(density) { overview?.setInsets(covered.first.roundToPx(), covered.second.roundToPx()) } }
+    val beside = with(density) { right.roundToPx() } + tools.width
+    LaunchedEffect(overview, covered, beside) { with(density) { overview?.setInsets(covered.first.roundToPx(), covered.second.roundToPx(), beside) } }
     val area = with(density) {
         val corner = tools.width.toDp().value to tools.height.toDp().value
         LabelArea(
-            (left - 2.dp).value, covered.first.value + 6, (maxWidth - right + 2.dp).value, (maxHeight - covered.second).value - 6,
-            LabelBox((maxWidth - right).value - corner.first, top.value, corner.first, corner.second),
+            (left - 2.dp).value.toDouble(), covered.first.value + 6.0, (maxWidth - right + 2.dp).value.toDouble(), (maxHeight - covered.second).value - 6.0,
+            LabelBox((maxWidth - right).value - corner.first.toDouble(), top.value.toDouble(), corner.first.toDouble(), corner.second.toDouble()),
         )
     }
     SpotLabels(
@@ -204,7 +207,7 @@ private fun MapBar(state: TrekUiState, model: TrekViewModel, wide: Boolean, modi
             Option(MapLayer.OSM, stringResource(R.string.layer_osm)),
         )
         val legend = stringResource(R.string.map_layers)
-        if (wide && !largeText()) SegmentedControl(legend, layers, state.layer, model::setLayer, Modifier.widthIn(max = 330.dp))
+        if (wide && !largeText()) SegmentedControl(legend, layers, state.layer, model::setLayer, Modifier.widthIn(max = 420.dp))
         else DropdownButton(legend, layers, state.layer, model::setLayer)
 
         val count = state.sections.size

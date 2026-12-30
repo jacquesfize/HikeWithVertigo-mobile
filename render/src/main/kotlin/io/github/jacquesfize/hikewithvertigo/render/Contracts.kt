@@ -44,7 +44,7 @@ interface Overview {
     fun visit(from: Int, to: Int)
     /** Marks a point of the trail while the profile is touched. */
     fun hover(sample: Int?)
-    /** Height covered by panels at the top and the bottom, pixels: the view is centred in between. */
-    fun setInsets(top: Int, bottom: Int)
+    /** What panels cover on each side, pixels: the view is centred in between. */
+    fun setInsets(top: Int, bottom: Int, right: Int = 0)
     suspend fun capture(): Bitmap?
 }

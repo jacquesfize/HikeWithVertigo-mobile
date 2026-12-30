@@ -243,7 +243,7 @@ private fun EquipmentList(trek: OpenTrek, formats: Formats, onVisit: (Int) -> Un
     if (trek.equipment.isEmpty()) Text(stringResource(R.string.equipment_none), style = Type.Small)
     FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) {
         for (e in trek.equipment) Row(
-            Modifier.panel().clickable { onVisit(e.middle) }.heightIn(min = Touch).padding(horizontal = 10.dp, vertical = 4.dp),
+            Modifier.panel().clickable { onVisit((e.start + e.end) / 2) }.heightIn(min = Touch).padding(horizontal = 10.dp, vertical = 4.dp),
             Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
         ) {
             EquipmentIcon(e.kind)

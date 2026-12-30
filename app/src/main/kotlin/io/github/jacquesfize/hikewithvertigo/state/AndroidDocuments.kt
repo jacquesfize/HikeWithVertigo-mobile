@@ -18,14 +18,14 @@ class AndroidDocuments(context: Context) : Documents {
     private val app = context.applicationContext
     private val resolver: ContentResolver = app.contentResolver
 
-    override suspend fun read(source: TrekSource): GpxText = withContext(Dispatchers.IO) {
+    override suspend fun read(source: TrekSource): GpxFile = withContext(Dispatchers.IO) {
         try {
             val (name, stream) = when (source) {
                 TrekSource.Example -> EXAMPLE to app.assets.open("examples/$EXAMPLE")
                 is TrekSource.Document -> name(source.uri) to resolver.openInputStream(source.uri.toUri())
             }
             if (stream == null) throw UnreadableFileException()
-            GpxText(name, stream.use { text(it) { ensureActive() } })
+            GpxFile(name, stream.use { bytes(it) { ensureActive() } })
         } catch (e: FileTooBigException) {
             throw e
         } catch (e: java.util.concurrent.CancellationException) {
@@ -39,7 +39,7 @@ class AndroidDocuments(context: Context) : Documents {
     }
 
     /** The size other apps announce is often missing or wrong: count while reading. */
-    private fun text(stream: InputStream, check: () -> Unit): String {
+    private fun bytes(stream: InputStream, check: () -> Unit): ByteArray {
         val out = ByteArrayOutputStream()
         val buffer = ByteArray(64 * 1024)
         while (true) {
@@ -49,7 +49,7 @@ class AndroidDocuments(context: Context) : Documents {
             out.write(buffer, 0, n)
             if (out.size() > MAX_BYTES) throw FileTooBigException()
         }
-        return out.toString("UTF-8").removePrefix("\uFEFF")
+        return out.toByteArray()
     }
 
     private fun name(uri: String): String {

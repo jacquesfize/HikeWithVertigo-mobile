@@ -14,6 +14,7 @@ import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
 import io.github.jacquesfize.hikewithvertigo.core.Section
 import io.github.jacquesfize.hikewithvertigo.core.TrekAnalysis
 import io.github.jacquesfize.hikewithvertigo.core.VertigoSettings
+import io.github.jacquesfize.hikewithvertigo.core.equipmentStretches
 import io.github.jacquesfize.hikewithvertigo.core.presetSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -138,7 +139,7 @@ class TrekViewModel(
             try {
                 restored.join()
                 val file = documents.read(source)
-                val analysis = loader.load(file.text) { p ->
+                val analysis = loader.load(file.bytes) { p ->
                     val ratio = (p.step.ordinal + p.ratio.coerceIn(0.0, 1.0)) / AnalysisStep.entries.size
                     // A cancelled run may still report for a moment
                     _state.update { if (run.isActive && it.loading != null) it.copy(loading = Loading(p.step, ratio)) else it }

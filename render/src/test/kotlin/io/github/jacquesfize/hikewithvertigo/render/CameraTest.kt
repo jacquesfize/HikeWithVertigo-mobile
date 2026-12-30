@@ -14,7 +14,7 @@ class CameraTest {
     private val area = Bounds(-5000.0, -5000.0, 5000.0, 5000.0)
     private fun near(expected: Double, actual: Double, by: Double = 1e-6) = assertEquals(expected, actual, by)
     /** From the south, looking down at 45 degrees. */
-    private fun camera(offsetY: Double = 0.0) = Camera(Vec3(0.0, 1000.0, 1000.0), Vec3(0.0, 0.0, 0.0), 400.0, 800.0, offsetY)
+    private fun camera(offsetY: Double = 0.0, offsetX: Double = 0.0) = Camera(Vec3(0.0, 1000.0, 1000.0), Vec3(0.0, 0.0, 0.0), 400.0, 800.0, offsetY, offsetX)
 
     private fun orbit(animated: Boolean = false, height: (Double, Double) -> Double = { _, _ -> 0.0 }) = Orbit { animated }.apply {
         setArea(area, height, 80.0)
@@ -32,10 +32,11 @@ class CameraTest {
         assertFalse(c.project(toWorld(0.0, -5000.0, 0.0)).seen)
     }
 
+    @Test fun `centres the view beside the buttons`() = near(170.0, camera(offsetX = 30.0).let { it.project(it.target).x })
     @Test fun `centres the view between the panels`() = near(300.0, camera(offsetY = 100.0).let { it.project(it.target).y })
 
     @Test fun `finds the ray of a projected point, and agrees with the matrices of the graphics card`() {
-        val c = camera(offsetY = 60.0)
+        val c = camera(offsetY = 60.0, offsetX = 30.0)
         val point = Vec3(120.0, 40.0, -300.0)
         val p = c.project(point)
         val ray = c.ray(p.x, p.y)

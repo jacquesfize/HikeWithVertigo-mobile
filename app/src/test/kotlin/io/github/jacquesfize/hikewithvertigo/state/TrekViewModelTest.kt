@@ -9,6 +9,7 @@ import io.github.jacquesfize.hikewithvertigo.core.GpxException
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
 import io.github.jacquesfize.hikewithvertigo.core.PresetKey
 import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
+import io.github.jacquesfize.hikewithvertigo.core.explainPoint
 import io.github.jacquesfize.hikewithvertigo.core.fixtureTrek
 import io.github.jacquesfize.hikewithvertigo.core.presetSettings
 import kotlinx.coroutines.CompletableDeferred
@@ -31,6 +32,12 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
+/** Invented trek: a section disappears once nothing that makes it hard bothers the person any more. */
+private val fakeScorer = Scorer { _, settings ->
+    val all = fixtureTrek().second
+    ScoredTrek(all.scores, all.levels, all.sections.filter { s -> s.reasons.any { settings.weights.getValue(it.factor) > 0 } })
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrekViewModelTest {
     private val dispatcher = StandardTestDispatcher()
@@ -47,10 +54,10 @@ class TrekViewModelTest {
         val read = mutableListOf<TrekSource>()
         var kept: TrekSource? = null
         var fault: Exception? = null
-        override suspend fun read(source: TrekSource): GpxText {
+        override suspend fun read(source: TrekSource): GpxFile {
             read += source
             fault?.let { throw it }
-            return GpxText("trail.gpx", "<gpx/>")
+            return GpxFile("trail.gpx", "<gpx/>".toByteArray())
         }
         override fun keep(source: TrekSource) { kept = source }
     }
@@ -60,7 +67,7 @@ class TrekViewModelTest {
     private val document = TrekSource.Document("content://some/trail")
     private fun model(
         saved: SavedStateHandle = SavedStateHandle(), loader: TrekLoader = TrekLoader { _, _ -> fixtureTrek().first }, scorer: Scorer = fakeScorer,
-    ) = TrekViewModel(files, loader, scorer, fakeExplainer, texts, saved, dispatcher)
+    ) = TrekViewModel(files, loader, scorer, ::explainPoint, texts, saved, dispatcher)
 
     @Test fun opensATrekOnItsHardestSectionWithoutMovingTheMap() = scope.runTest {
         val model = model()
@@ -240,17 +247,5 @@ class TrekViewModelTest {
         model.closeNews()
         advanceUntilIdle()
         assertNull(model().also { advanceUntilIdle() }.state.value.news)
-    }
-}
-
-class EquipmentTest {
-    @Test fun groupsNeighboursOfOneKind() {
-        val (trek) = fixtureTrek()
-        val list = equipmentStretches(trek.samples, trek.metrics)
-        assertEquals(listOf(141 to 150), list.map { it.start to it.end })
-        // One missing sample is matching noise, two are the end of the cable
-        fun without(vararg gone: Int) = equipmentStretches(trek.samples, trek.metrics.mapIndexed { i, m -> if (i in gone) m.copy(equipment = emptyList()) else m })
-        assertEquals(1, without(145).size)
-        assertEquals(2, without(145, 146).size)
     }
 }

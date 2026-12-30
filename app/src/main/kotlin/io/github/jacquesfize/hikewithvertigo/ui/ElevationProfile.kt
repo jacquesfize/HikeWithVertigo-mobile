@@ -42,6 +42,9 @@ import io.github.jacquesfize.hikewithvertigo.R
 import io.github.jacquesfize.hikewithvertigo.core.Equipment
 import io.github.jacquesfize.hikewithvertigo.core.LEVEL_WIDTH
 import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
+import io.github.jacquesfize.hikewithvertigo.core.levelRuns
+import io.github.jacquesfize.hikewithvertigo.core.nearestSample
+import io.github.jacquesfize.hikewithvertigo.core.ticks
 import io.github.jacquesfize.hikewithvertigo.state.OpenTrek
 import kotlinx.coroutines.flow.StateFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -80,7 +83,7 @@ private class ProfileShapes(
         high = max + pad
     }
     val heights: List<Pair<Double, TextLayoutResult>> =
-        ticks(low, high, (base - top).toDouble() / (34 * density * max(1f, fontScale))).map { it to measurer.measure(formats.metres(it), axis) }
+        ticks(low, high, ((base - top) / (34 * density * max(1f, fontScale))).toInt()).map { it to measurer.measure(formats.metres(it), axis) }
     val left = (heights.maxOfOrNull { it.second.size.width } ?: 0) + 10 * density
     private val right = size.width - RIGHT * density
 
@@ -88,7 +91,7 @@ private class ProfileShapes(
     fun y(ele: Double) = top + ((1 - (ele - low) / (high - low)) * (base - top)).toFloat()
     fun sampleAt(px: Float) = nearestSample(samples, ((px - left) / (right - left)).coerceIn(0f, 1f) * total)
 
-    val distances = ticks(0.0, total / 1000, min(10.0, size.width / (72.0 * density * max(1f, fontScale)))).mapIndexed { i, km ->
+    val distances = ticks(0.0, total / 1000, min(10f, size.width / (72 * density * max(1f, fontScale))).toInt()).mapIndexed { i, km ->
         x(km * 1000) to measurer.measure(if (i == 0) "${formats.numbers.plain(km)} km" else formats.numbers.plain(km), axis)
     }
     val line = path(0, samples.lastIndex, closed = false)

@@ -38,8 +38,15 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.jacquesfize.hikewithvertigo.R
+import io.github.jacquesfize.hikewithvertigo.core.LabelArea
+import io.github.jacquesfize.hikewithvertigo.core.LabelBox
+import io.github.jacquesfize.hikewithvertigo.core.LabelGroup
+import io.github.jacquesfize.hikewithvertigo.core.LabelMark
+import io.github.jacquesfize.hikewithvertigo.core.LabelSize
+import io.github.jacquesfize.hikewithvertigo.core.Point
 import io.github.jacquesfize.hikewithvertigo.core.Section
 import io.github.jacquesfize.hikewithvertigo.core.Spot
+import io.github.jacquesfize.hikewithvertigo.core.layoutLabels
 
 /** What the map last said about places on screen, in pixels. A new object after each move. */
 internal class MapSpots(val sections: List<Spot> = emptyList(), val trail: FloatArray = FloatArray(0))
@@ -64,7 +71,7 @@ internal fun SpotLabels(
 
     // Fixed, so that nothing has to be measured while the map moves. Wide enough for "24 to 26".
     val fonts = density.fontScale.coerceAtLeast(1f)
-    val short = { g: Group -> LabelSize(34 + (if (g.marks.size > 1) 58 else 24) * fonts, 26 * fonts) }
+    val short = { g: LabelGroup -> LabelSize(34.0 + (if (g.marks.size > 1) 58 else 24) * fonts, 26.0 * fonts) }
     // A phone has room for fewer labels with their criterion, besides the chosen one
     val details = if (area.right - area.left < 560) 2 else 4
 
@@ -74,14 +81,14 @@ internal fun SpotLabels(
         val marks = sections.mapIndexedNotNull { i, s ->
             val spot = places[s.id]?.takeIf { it.visible } ?: return@mapIndexedNotNull null
             val full = sizes[s.id] ?: return@mapIndexedNotNull null
-            Mark(s.id, i + 1, spot.x / density.density, spot.y / density.density, s.level, s.peakScore, s.id == selected?.id, full)
+            LabelMark(s.id, i + 1, spot.x.toDouble() / density.density, spot.y.toDouble() / density.density, s.level, s.peakScore, s.id == selected?.id, full)
         }
-        val trail = List(seen.trail.size / 2) { Place(seen.trail[2 * it] / density.density, seen.trail[2 * it + 1] / density.density) }
-        layoutLabels(marks, area, trail, details, short)
+        val trail = List(seen.trail.size / 2) { Point(seen.trail[2 * it].toDouble() / density.density, seen.trail[2 * it + 1].toDouble() / density.density) }
+        layoutLabels(marks, area, trail, details, shortSize = short)
     }
 
     Canvas(Modifier.fillMaxSize()) {
-        for ((group, box) in labels.map { it.group to it.box }) {
+        for ((group, box) in labels.map { it.group to it.label.box }) {
             val from = Offset(group.x.dp.toPx(), group.y.dp.toPx())
             // The stem joins the closest point of the label
             val to = Offset(
@@ -94,8 +101,7 @@ internal fun SpotLabels(
             drawCircle(Color.White, 3.5.dp.toPx(), from, style = Stroke(1.5.dp.toPx()))
         }
     }
-    for (label in labels) key(label.group.id) {
-        val group = label.group
+    for ((group, label) in labels) key(group.id) {
         val (first, last) = group.marks.first() to group.marks.last()
         val section = sections[first.n - 1]
         Box(
@@ -104,7 +110,7 @@ internal fun SpotLabels(
                 if (first === last) onSelect(first.id) else onVisit(section.peak, sections[last.n - 1].peak)
             },
         ) {
-            if (label.box.compact) ShortLabel(first.n, last.n, group.level, label.box)
+            if (label.compact) ShortLabel(first.n, last.n, group.level, label.box)
             else FullLabel(section, first.n, group.selected, brief, altitude(section), walkButton)
         }
     }
@@ -116,12 +122,10 @@ private fun LabelSizes(sections: List<Section>, onSizes: (Map<String, LabelSize>
     Layout({ sections.forEachIndexed { i, s -> key(s.id) { Box(Modifier.layoutId(s.id)) { label(i, s) } } } }) { measurables, _ ->
         onSizes(measurables.associate { m ->
             val size = m.measure(Constraints())
-            m.layoutId as String to LabelSize(size.width / density, size.height / density)
+            m.layoutId as String to LabelSize(size.width.toDouble() / density, size.height.toDouble() / density)
         })
         layout(0, 0) {}
     }
-
-
 
 @Composable
 private fun ShortLabel(n: Int, last: Int, level: Int, box: LabelBox) = Row(

@@ -2,48 +2,10 @@ package io.github.jacquesfize.hikewithvertigo.ui
 
 import io.github.jacquesfize.hikewithvertigo.core.TrackSample
 import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 
-/* Private copy of web/src/components/profile.ts, without the drawing. */
-
-/** Round axis values covering a range, about [count] of them. */
-internal fun ticks(min: Double, max: Double, count: Double): List<Double> {
-    if (!(max > min)) return listOf(min)
-    val raw = (max - min) / max(1.0, count)
-    val power = 10.0.pow(floor(log10(raw)))
-    val step = listOf(1, 2, 5, 10).map { it * power }.first { it >= raw * (1 - 1e-9) }
-    val first = ceil(min / step - 1e-9).toLong()
-    return generateSequence(first) { it + 1 }.map { it * step }.takeWhile { it <= max + step * 1e-6 }.toList()
-}
-
-/** Index of the sample closest to a distance; samples are sorted by distance. */
-internal fun nearestSample(samples: List<TrackSample>, dist: Double): Int {
-    var low = 0
-    var high = samples.size - 1
-    while (low < high) {
-        val mid = (low + high) / 2
-        if (samples[mid].dist < dist) low = mid + 1 else high = mid
-    }
-    return if (low > 0 && dist - samples[low - 1].dist < samples[low].dist - dist) low - 1 else low
-}
-
-internal data class Run(val from: Int, val to: Int, val level: Int)
-
-/** Stretches of equal level inside a section. A step between two samples takes the harder one. */
-internal fun levelRuns(levels: IntArray, start: Int, end: Int): List<Run> {
-    val runs = mutableListOf<Run>()
-    for (i in start until end) {
-        val level = max(levels[i], levels[i + 1])
-        val last = runs.lastOrNull()
-        if (last?.level == level) runs[runs.lastIndex] = last.copy(to = i + 1) else runs += Run(i, i + 1, level)
-    }
-    return runs
-}
+/* Shapes of the profile for Compose. The rest of web/src/components/profile.ts is in :core. */
 
 /** Pieces that can be drawn in one stroke: broken between two GPX segments, points of unknown height left out. */
 internal fun strokes(samples: List<TrackSample>, from: Int, to: Int): List<List<Int>> {

@@ -71,10 +71,11 @@ internal class Orbit(private val animated: () -> Boolean) {
         }
     }
 
-    fun resize(width: Double, height: Double, offsetY: Double) {
-        camera = camera.copy(width = width, height = height, offsetY = offsetY)
+    /** [ready] is false while no trail is loaded: views cannot be worked out, [settle] does it afterwards. */
+    fun resize(width: Double, height: Double, offsetY: Double, offsetX: Double = 0.0, ready: Boolean = true) {
+        camera = camera.copy(width = width, height = height, offsetY = offsetY, offsetX = offsetX)
         // A move under way must end on the view that suits the new size
-        currentView?.let { show(it, smooth = move != null) }
+        if (ready) currentView?.let { show(it, smooth = move != null) }
     }
 
     /** Stops the ground still sliding from the last flick. */
@@ -169,8 +170,10 @@ internal class Orbit(private val animated: () -> Boolean) {
         return false
     }
 
-    /** The ground changed under the camera. */
-    fun settle() = place(camera.target, camera.position)
+    /** The trail is loaded again: same view, for the size the screen has now. */
+    fun settle() {
+        currentView?.let { show(it, smooth = false) } ?: place(camera.target, camera.position)
+    }
 
     /** Ground held by a finger: on a level plane, or it would jump over ridges. */
     private fun onGround(x: Double, y: Double): Vec3? {

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.jacquesfize.hikewithvertigo.R
+import io.github.jacquesfize.hikewithvertigo.core.FactorDetail
 import io.github.jacquesfize.hikewithvertigo.core.FactorKey
 import io.github.jacquesfize.hikewithvertigo.core.LEVEL_MIN
 import io.github.jacquesfize.hikewithvertigo.core.PointMetrics
@@ -36,7 +37,6 @@ import io.github.jacquesfize.hikewithvertigo.core.Section
 import io.github.jacquesfize.hikewithvertigo.core.Side
 import io.github.jacquesfize.hikewithvertigo.core.VertigoSettings
 import io.github.jacquesfize.hikewithvertigo.state.Explainer
-import io.github.jacquesfize.hikewithvertigo.state.FactorDetail
 import io.github.jacquesfize.hikewithvertigo.state.News
 import io.github.jacquesfize.hikewithvertigo.state.OpenTrek
 import kotlin.math.roundToInt

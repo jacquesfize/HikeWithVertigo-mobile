@@ -11,9 +11,8 @@ For the detection method, map service pitfalls and design, read `web/CLAUDE.md` 
 | 0. Gradle project, empty app | done |
 | 1. Reference data | done |
 | 1. Shared contracts in Kotlin | done |
-| 2. `:core`, `:data`, `:render` | done |
-| 2. `:app` | in progress |
-| 3. Assembly: first usable version | to do |
+| 2. In parallel: `:core`, `:data`, `:render`, `:app` | done |
+| 3. Assembly: first usable version | done, to be tried on a phone before step 4 |
 | 4. In parallel: walk, exports, offline hikes, GPS and alerts | to do |
 | 5. Finish. 6. Signed APK | to do |
 
@@ -45,7 +44,8 @@ Update this table and the rest of this file with each step.
 - `:render`: OpenGL ES 3 scenes. `Contracts.kt` is what `:app` sees; its `SceneSource` is implemented in `:app` over `:data`.
 - `:app`: Compose, exports, GPS.
 
-Using them together:
+Using them together (`Services.kt` in `:app` joins the modules, `state/Contracts.kt` says what the screens need,
+`Slots` in `ui/Parts.kt` keeps places for walk, exports, saved hikes and GPS):
 
 - `runAnalysis(gpx, heights, osm)` then `scoreTrek(trek, settings)` is the whole computing. Progress comes from a background thread.
 - Create **one** `Http` for the whole app: it holds the request limits and the disk cache.
@@ -54,6 +54,9 @@ Using them together:
 - `OverviewView` loads when attached and frees everything when detached. `onSelect` only reports a tap: the app must then
   call `select()`, and after `setTrek`, which clears the selection. The same trek instance again only updates the scores.
 - `OverviewView` recycles the bitmaps given by `SceneSource.map`: give a new one each time, never a cached one.
+- Any view of the map may be asked for while no trail is loaded (a new hike opening, panels changing size): never
+  work out a camera view then. This crashed once.
+- Only `content://` files are accepted from other apps: a plain path could point at our own private files.
 - Never compare coordinates by equality with recorded ones: `tan` and `ln` differ in the last digit from JavaScript.
 
 Versions are in `gradle/libs.versions.toml`. `compileSdk` is 37.2 because Compose refuses 37.0; the target stays 37.
