@@ -90,7 +90,7 @@ internal fun Bar(share: Double, color: Color, modifier: Modifier = Modifier) =
     }
 
 @Composable
-internal fun ErrorBox(error: TrekError, previousKept: Boolean, modifier: Modifier = Modifier) = Column(
+internal fun ErrorBox(error: TrekError, previousKept: Boolean, onRetry: () -> Unit, modifier: Modifier = Modifier) = Column(
     modifier.fillMaxWidth().panel(Palette.level(3), 2.dp).padding(12.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive },
 ) {
     val formats = rememberFormats()
@@ -107,18 +107,20 @@ internal fun ErrorBox(error: TrekError, previousKept: Boolean, modifier: Modifie
         style = Type.Small,
     )
     if (previousKept) Text(stringResource(R.string.upload_previous_kept), Modifier.padding(top = 4.dp), style = Type.Small)
+    // The others are faults of the file: trying again would change nothing
+    if (error == TrekError.NETWORK) AppButton(stringResource(R.string.scene_retry), onRetry, Modifier.padding(top = 10.dp), main = true)
 }
 
 /** Name of the trail and its figures, or how the next one is coming along. [action] stands at the end of the first line. */
 @Composable
-internal fun RouteSummary(state: TrekUiState, trek: OpenTrek, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) = Column(modifier) {
+internal fun RouteSummary(state: TrekUiState, trek: OpenTrek, onRetry: () -> Unit, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) = Column(modifier) {
     if (state.loading != null) return@Column LoadingBar(state.loading, Modifier.padding(top = 8.dp, bottom = 12.dp))
     Row(Modifier.heightIn(min = Touch), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Text(trek.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = if (largeText()) 1 else 2, overflow = TextOverflow.Ellipsis, style = Type.Small)
         action()
     }
     Facts(trek)
-    if (state.error != null) ErrorBox(state.error, previousKept = true, Modifier.padding(top = 8.dp))
+    if (state.error != null) ErrorBox(state.error, previousKept = true, onRetry, Modifier.padding(top = 8.dp))
 }
 
 /** The route on one line, a symbol before each figure. */

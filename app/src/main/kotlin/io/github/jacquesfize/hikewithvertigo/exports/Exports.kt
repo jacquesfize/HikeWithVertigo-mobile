@@ -59,6 +59,7 @@ import io.github.jacquesfize.hikewithvertigo.R
 import io.github.jacquesfize.hikewithvertigo.core.Section
 import io.github.jacquesfize.hikewithvertigo.core.WaypointText
 import io.github.jacquesfize.hikewithvertigo.core.buildGpx
+import io.github.jacquesfize.hikewithvertigo.data.GpxReader
 import io.github.jacquesfize.hikewithvertigo.render.Overview
 import io.github.jacquesfize.hikewithvertigo.state.TrekUiState
 import io.github.jacquesfize.hikewithvertigo.ui.AppIcon
@@ -130,7 +131,8 @@ class Exports {
                         context.getString(R.string.exports_waypoint, index + 1, formats.level(section.level))
                     override fun description(section: Section) = section.reasons.joinToString(". ") { formats.reason(it, section) }
                 }
-                out.write(buildGpx(subject.trek.analysis, subject.scored.sections, subject.trek.name, text).encodeToByteArray())
+                val original = withContext(Dispatchers.Default) { GpxReader.parse(subject.trek.gpx.inputStream()) }
+                out.write(buildGpx(subject.trek.analysis, original, subject.scored.sections, subject.trek.name, text).encodeToByteArray())
             }
             ExportKind.REPORT -> {
                 val map = capture()

@@ -71,6 +71,7 @@ data class TrekUiState(
     val move: MapMove? = null,
     val layer: MapLayer = MapLayer.IGN,
     val contours: Boolean = false,
+    val fullscreen: Boolean = false,
     val news: News? = null,
 ) {
     val sections: List<Section> = scored?.sections.orEmpty()
@@ -98,6 +99,7 @@ class TrekViewModel(
         TrekUiState(
             layer = saved.get<String>(LAYER)?.let { name -> MapLayer.entries.find { it.name == name } } ?: MapLayer.IGN,
             contours = saved[CONTOURS] ?: false,
+            fullscreen = saved[FULLSCREEN] ?: false,
         ),
     )
     val state: StateFlow<TrekUiState> = _state.asStateFlow()
@@ -107,6 +109,7 @@ class TrekViewModel(
     val hovered: StateFlow<Int?> = _hovered.asStateFlow()
 
     private var running: Job? = null
+    private var retried: () -> Unit = {}
     private val restored: Job
 
     init {
@@ -133,10 +136,18 @@ class TrekViewModel(
         }
     }
 
-    fun open(source: TrekSource) = open(source, restoring = false)
+    fun open(source: TrekSource) {
+        // Another app may send a hike at any time: its name, its progress and its sections must be seen
+        setFullscreen(false)
+        open(source, restoring = false)
+    }
+
+    /** The last hike asked for, once more. */
+    fun retry() = retried()
 
     private fun open(source: TrekSource, restoring: Boolean) {
         running?.cancel()
+        retried = { open(source, restoring) }
         _state.update { it.copy(loading = Loading(), error = null) }
         running = viewModelScope.launch {
             val run = coroutineContext.job
@@ -244,6 +255,11 @@ class TrekViewModel(
         _state.update { it.copy(contours = shown) }
     }
 
+    fun setFullscreen(on: Boolean) {
+        saved[FULLSCREEN] = on
+        _state.update { it.copy(fullscreen = on) }
+    }
+
     fun showNews() = _state.update { it.copy(news = News(RELEASES, updated = false)) }
 
     fun closeNews() {
@@ -261,5 +277,6 @@ class TrekViewModel(
         const val NONE = ""
         const val LAYER = "layer"
         const val CONTOURS = "contours"
+        const val FULLSCREEN = "fullscreen"
     }
 }

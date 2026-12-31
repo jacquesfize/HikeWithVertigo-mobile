@@ -10,10 +10,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +24,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -42,6 +45,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -55,13 +59,15 @@ internal fun Menu(onLevels: () -> Unit, onNews: () -> Unit, onClose: () -> Unit)
     onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
 ) {
     DarkSystemBarIcons()
-    Row(Modifier.fillMaxSize()) {
+    val end = WindowInsets.safeDrawing.asPaddingValues().calculateEndPadding(LocalLayoutDirection.current)
+    // Against the edge whatever the width; the map stays visible beside it, to close the menu
+    BoxWithConstraints(Modifier.fillMaxSize()) { val drawer = min(384.dp + end, maxWidth - 46.dp); Row {
         // The back button closes the menu for screen readers, and so does its own button
-        Box(Modifier.weight(1f).widthIn(min = 40.dp).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null, onClick = onClose).clearAndSetSemantics {})
+        Box(Modifier.weight(1f).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null, onClick = onClose).clearAndSetSemantics {})
         // The ledge of the wordmark, standing on its end
         Box(Modifier.width(6.dp).fillMaxHeight().background(Palette.Ink))
         Column(
-            Modifier.weight(5f, fill = false).widthIn(max = 384.dp).fillMaxHeight().background(Palette.Panel)
+            Modifier.width(drawer).fillMaxHeight().background(Palette.Panel)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
                 .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         ) {
@@ -86,7 +92,7 @@ internal fun Menu(onLevels: () -> Unit, onNews: () -> Unit, onClose: () -> Unit)
                 Paragraph(stringResource(R.string.about_font))
             }
         }
-    }
+    } }
 }
 
 /** A dialog has its own window, whose light symbols would vanish on the white of the menu. */

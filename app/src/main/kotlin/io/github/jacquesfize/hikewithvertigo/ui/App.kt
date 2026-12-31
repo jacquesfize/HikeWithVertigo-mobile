@@ -44,7 +44,7 @@ fun HikeApp(model: TrekViewModel, parts: AppParts) = AppTheme {
     Box(Modifier.fillMaxSize()) {
         val trek = state.trek
         val scored = state.scored
-        if (trek == null || scored == null) StartPage(state, parts.slots, choose, { model.open(TrekSource.Example) }, { menu = true })
+        if (trek == null || scored == null) StartPage(state, parts.slots, choose, { model.open(TrekSource.Example) }, model::retry, { menu = true })
         else {
             TrekPage(state, trek, scored, model, parts, choose, { menu = true }, { calculation = it?.id ?: WHOLE })
             val section = state.sections.find { it.id == calculation }

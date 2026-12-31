@@ -79,6 +79,24 @@ class GeometryTest {
         near(50.0, mesh.vertices.getFloat(4).toDouble())
     }
 
+    @Test fun `draws all that is in view and little else`() {
+        val size = 200
+        val grid = HeightGrid(Bounds(-200.0, -200.0, 200.0, 200.0), size, size, FloatArray(size * size) { (it % 7).toFloat() }, TerrainSource.IGN)
+        val ground = buildTerrain(grid).ground
+        assertEquals(ground.indices.limit(), ground.parts.sumOf { it.count })
+        val eye = Vec3(10.0, 9.0, -20.0)
+        for (gaze in listOf(Vec3(1.0, -0.1, 0.0), Vec3(-0.5, -0.4, 0.8), Vec3(0.0, 0.3, -1.0))) {
+            val camera = Camera(eye, eye + gaze, 400.0, 800.0, offsetY = 60.0, offsetX = 20.0, fov = 65.0, near = 0.2)
+            val drawn = camera.sees(ground.parts, Vec3(0.0, 0.0, 0.0))
+            assertTrue(drawn.sumOf { it.count } < ground.indices.limit() * 0.6)
+            for (part in ground.parts - drawn.toSet()) for (k in part.first until part.first + part.count) {
+                val at = ground.indices[k] * MeshData.STRIDE
+                val p = Vec3(ground.vertices.getFloat(at).toDouble(), ground.vertices.getFloat(at + 4).toDouble(), ground.vertices.getFloat(at + 8).toDouble())
+                assertFalse(camera.project(p).seen)
+            }
+        }
+    }
+
     @Test fun `looks from the drop side`() {
         // The fixture walks east around sample 135 and drops on the right: south
         assertTrue(dropDirection(trek, scored.sections[0]) { _, _ -> 0.0 }.y < -0.5)

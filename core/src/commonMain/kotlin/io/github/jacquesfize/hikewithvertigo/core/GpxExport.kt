@@ -34,8 +34,16 @@ private fun fixed(v: Double, digits: Int): String {
 private fun position(p: TrackSample) = "lat=\"${fixed(p.lat, 6)}\" lon=\"${fixed(p.lon, 6)}\""
 private fun height(p: TrackSample) = if (p.ele.isFinite()) "<ele>${fixed(p.ele, 1)}</ele>" else ""
 
-/** GPX 1.1: one waypoint where each section begins, then the track. Same file as web/src/exports/gpx.ts. */
-fun buildGpx(trek: TrekAnalysis, sections: List<Section>, name: String, text: WaypointText): String = buildString {
+/** As it came, without needless zeros. */
+private fun kept(v: Double) = fixed(v, 9).trimEnd('0').trimEnd('.')
+private fun point(p: GpxPoint) =
+    "<trkpt lat=\"${kept(p.lat)}\" lon=\"${kept(p.lon)}\">${p.ele?.takeIf { it.isFinite() }?.let { "<ele>${kept(it)}</ele>" }.orEmpty()}</trkpt>"
+
+/**
+ * GPX 1.1: one waypoint where each section begins, then the track. Unlike web/src/exports/gpx.ts the track has the
+ * points of the [original] file: opened again, a smoothed trail is smoothed twice and gives fewer difficult sections.
+ */
+fun buildGpx(trek: TrekAnalysis, original: ParsedGpx, sections: List<Section>, name: String, text: WaypointText): String = buildString {
     fun line(s: String) { append(s).append('\n') }
     val title = "<name>${escapeXml(name)}</name>"
     line("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
@@ -50,16 +58,11 @@ fun buildGpx(trek: TrekAnalysis, sections: List<Section>, name: String, text: Wa
     }
     line("  <trk>")
     line("    $title")
-    var segment: Int? = null
-    for (p in trek.samples) {
-        if (p.segment != segment) {
-            if (segment != null) line("    </trkseg>")
-            line("    <trkseg>")
-            segment = p.segment
-        }
-        line("      <trkpt ${position(p)}>${height(p)}</trkpt>")
+    for (segment in original.segments) {
+        line("    <trkseg>")
+        for (p in segment) line("      ${point(p)}")
+        line("    </trkseg>")
     }
-    if (segment != null) line("    </trkseg>")
     line("  </trk>")
     line("</gpx>")
 }

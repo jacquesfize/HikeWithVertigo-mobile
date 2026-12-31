@@ -188,6 +188,39 @@ class WalkTest {
         assertTrue(gaze().z > 0.7)
     }
 
+    @Test fun `turns the head as far on any screen, and further than up and down`() {
+        val turns = listOf(400.0 to 800.0, 800.0 to 400.0).map { (width, height) ->
+            var turned = 0.0 to 0.0
+            Walker().turn(-400.0, 400.0, width, height) { right, up -> turned = right to up }
+            turned
+        }
+        assertEquals(turns[0], turns[1])
+        near(75.0, turns[0].first * 180 / PI)
+        assertTrue(turns[0].second in 0.1..turns[0].first * 0.9)
+    }
+
+    @Test fun `goes on turning after a flick, then rests`() {
+        fun turned(fps: Int, w: Walker = walker(1350.0)): Double {
+            w.fling(2.0, 0.0)
+            assertTrue(w.active)
+            repeat(fps * 5) { w.advance(1.0 / fps) }
+            assertFalse(w.active)
+            return w.yaw
+        }
+        near(0.5, turned(60))
+        // A slow phone turns as far
+        near(turned(60), turned(20))
+        val still = walker(1350.0)
+        still.fling(2.0, 0.0)
+        still.rest()
+        assertFalse(still.active)
+        // Animations switched off in the system
+        val calm = Walker { false }
+        calm.arrive(samples, buildWalkPath(samples, 135, everywhere, flat))
+        calm.fling(2.0, 0.0)
+        assertFalse(calm.active)
+    }
+
     // Arrows
 
     @Test fun `lays one arrow each way, where a finger finds it`() {

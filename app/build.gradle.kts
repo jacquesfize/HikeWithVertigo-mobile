@@ -22,6 +22,14 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
+        // As fast as the final app, to try on a phone before there is a signing key. Takes the place of the debug app and keeps its data.
+        create("trial") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-trial"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -37,6 +45,9 @@ android {
         includeInBundle = false
     }
 }
+
+// The same code as the release, whose tests run already
+androidComponents { beforeVariants(selector().withBuildType("trial")) { (it as com.android.build.api.variant.HasUnitTestBuilder).enableUnitTest = false } }
 
 dependencies {
     implementation(project(":core"))

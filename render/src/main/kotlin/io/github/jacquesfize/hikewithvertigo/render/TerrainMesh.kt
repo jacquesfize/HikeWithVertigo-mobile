@@ -7,6 +7,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.IntBuffer
 import kotlin.math.floor
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -40,8 +41,39 @@ internal class MeshData(
     /** Per vertex: x, height, z as floats, then the normal as 3 shorts, and one for the colour number of a [MeshBuilder]. */
     val vertices: ByteBuffer,
     val indices: IntBuffer,
+    /** The same triangles by place, to draw only those in view. Empty for a mesh always drawn whole. */
+    val parts: List<MeshPart> = emptyList(),
 ) {
     companion object { const val STRIDE = 20 }
+}
+
+/** Triangles standing together, in the box from [low] to [high], metres around the middle of the mesh. */
+internal class MeshPart(val first: Int, val count: Int, val low: Vec3, val high: Vec3)
+
+/** Cells per side of a part. Smaller ones leave out more of what is not seen, but each is one more order to the graphics card. */
+private const val PART = 48
+
+/**
+ * The parts of a mesh around [origin] that the camera may see, closest first: what they hide is then never coloured.
+ * At eye level that is a small share of the ground, and all of it would be too much for a phone at each frame.
+ */
+internal fun Camera.sees(parts: List<MeshPart>, origin: Vec3): List<MeshPart> {
+    val from = position - origin
+    val slopeX = tan * aspect
+    // The panels shift the picture: its borders are not at the same angle on both sides
+    val leftward = (1 - 2 * offsetX / width) * slopeX
+    val rightward = (1 + 2 * offsetX / width) * slopeX
+    val below = (1 + 2 * offsetY / height) * tan
+    val above = (1 - 2 * offsetY / height) * tan
+    val ahead = back * -1.0
+    // Everything seen is on the positive side of each
+    val sides = listOf(right + ahead * leftward, ahead * rightward - right, up + ahead * below, ahead * above - up, ahead)
+    return parts.mapNotNull { part ->
+        val middle = (part.low + part.high) * 0.5 - from
+        val half = (part.high - part.low) * 0.5
+        val seen = sides.all { n -> (middle dot n) + abs(half.x * n.x) + abs(half.y * n.y) + abs(half.z * n.z) >= 0 }
+        if (seen) part to middle.length else null
+    }.sortedBy { it.second }.map { it.first }
 }
 
 internal class TerrainMesh(
@@ -109,27 +141,44 @@ internal fun buildTerrain(grid: HeightGrid, skirt: Boolean = false, around: Heig
     val covered = around?.bounds
     // Written once, where it stays: a list and its copy together are too much for the memory of a small phone
     val indices = indexBuffer((w - 1) * (h - 1) * 6)
-    for (r in 0 until h - 1) for (c in 0 until w - 1) {
-        val a = r * w + c
-        if (covered != null) {
-            // Whole cells inside the covered area are skipped; those on its edge stay and overlap a little
-            val x = b.minX + (c + 0.5) * cellX
-            val y = b.maxY - (r + 0.5) * cellY
-            if (x > covered.minX && x + cellX < covered.maxX && y < covered.maxY && y - cellY > covered.minY) continue
+    val parts = mutableListOf<MeshPart>()
+    for (top in 0 until h - 1 step PART) for (left in 0 until w - 1 step PART) {
+        val first = indices.position()
+        var floor = Float.POSITIVE_INFINITY
+        var ceiling = Float.NEGATIVE_INFINITY
+        val lastRow = min(top + PART, h - 1)
+        val lastColumn = min(left + PART, w - 1)
+        for (r in top until lastRow) for (c in left until lastColumn) {
+            val a = r * w + c
+            if (covered != null) {
+                // Whole cells inside the covered area are skipped; those on its edge stay and overlap a little
+                val x = b.minX + (c + 0.5) * cellX
+                val y = b.maxY - (r + 0.5) * cellY
+                if (x > covered.minX && x + cellX < covered.maxX && y < covered.maxY && y - cellY > covered.minY) continue
+            }
+            val d = a + w
+            if (data[a + 1].isNaN() || data[d].isNaN()) continue
+            if (!data[a].isNaN()) {
+                indices.put(a).put(d).put(a + 1)
+            }
+            if (!data[d + 1].isNaN()) {
+                indices.put(a + 1).put(d).put(d + 1)
+            }
         }
-        val d = a + w
-        if (data[a + 1].isNaN() || data[d].isNaN()) continue
-        if (!data[a].isNaN()) {
-            indices.put(a).put(d).put(a + 1)
+        for (r in top..lastRow) for (c in left..lastColumn) {
+            floor = min(floor, heights[r * w + c])
+            ceiling = max(ceiling, heights[r * w + c])
         }
-        if (!data[d + 1].isNaN()) {
-            indices.put(a + 1).put(d).put(d + 1)
-        }
+        val count = indices.position() - first
+        if (count > 0) parts += MeshPart(
+            first, count, Vec3(localX(left).toDouble(), floor.toDouble(), localZ(top).toDouble()),
+            Vec3(localX(lastColumn).toDouble(), ceiling.toDouble(), localZ(lastRow).toDouble()),
+        )
     }
     vertices.flip()
     indices.flip()
     val wall = if (skirt) buildWall(grid, heights, low - max(sizeX, sizeY).toFloat() * 0.03f, ::localX, ::localZ) else null
-    return TerrainMesh(b, origin, low, high, MeshData(vertices, indices), wall)
+    return TerrainMesh(b, origin, low, high, MeshData(vertices, indices, parts), wall)
 }
 
 /** Closes the four sides so the terrain reads as a cut block. The x of a normal says how far down a vertex is, 0-1. */

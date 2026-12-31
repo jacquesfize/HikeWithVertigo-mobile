@@ -53,7 +53,9 @@ internal fun Wordmark(small: Boolean = false) {
 }
 
 @Composable
-internal fun StartPage(state: TrekUiState, slots: Slots, onChoose: () -> Unit, onExample: () -> Unit, onMenu: () -> Unit) =
+internal fun StartPage(
+    state: TrekUiState, slots: Slots, onChoose: () -> Unit, onExample: () -> Unit, onRetry: () -> Unit, onMenu: () -> Unit,
+) =
     BoxWithConstraints(Modifier.fillMaxSize().background(Palette.Ground).safeDrawingPadding()) {
         val height = maxHeight
         val wide = maxWidth >= 600.dp
@@ -67,10 +69,10 @@ internal fun StartPage(state: TrekUiState, slots: Slots, onChoose: () -> Unit, o
                 Column(Modifier.heightIn(min = height - 112.dp)) {
                     if (wide) Row(Modifier.padding(24.dp), Arrangement.spacedBy(32.dp)) {
                         Welcome(Modifier.weight(1f))
-                        Actions(state, slots, onChoose, onExample, Modifier.weight(1f))
+                        Actions(state, slots, onChoose, onExample, onRetry, Modifier.weight(1f))
                     } else Column(Modifier.padding(20.dp), Arrangement.spacedBy(18.dp)) {
                         Welcome()
-                        Actions(state, slots, onChoose, onExample)
+                        Actions(state, slots, onChoose, onExample, onRetry)
                     }
                     EmptyTrail(Modifier.fillMaxWidth().weight(1f))
                 }
@@ -86,9 +88,11 @@ private fun Welcome(modifier: Modifier = Modifier) = Column(modifier, Arrangemen
 }
 
 @Composable
-private fun Actions(state: TrekUiState, slots: Slots, onChoose: () -> Unit, onExample: () -> Unit, modifier: Modifier = Modifier) = Column(modifier) {
+private fun Actions(
+    state: TrekUiState, slots: Slots, onChoose: () -> Unit, onExample: () -> Unit, onRetry: () -> Unit, modifier: Modifier = Modifier,
+) = Column(modifier) {
     if (state.loading != null) return@Column LoadingBar(state.loading)
-    if (state.error != null) ErrorBox(state.error, previousKept = false, Modifier.padding(bottom = 12.dp))
+    if (state.error != null) ErrorBox(state.error, previousKept = false, onRetry, Modifier.padding(bottom = 12.dp))
     AppButton(stringResource(R.string.upload_choose), onChoose, Modifier.fillMaxWidth(), AppIcon.FILE, main = true)
     LinkButton(stringResource(R.string.upload_example), onExample, Modifier.align(Alignment.CenterHorizontally))
     slots.savedHikes?.invoke()

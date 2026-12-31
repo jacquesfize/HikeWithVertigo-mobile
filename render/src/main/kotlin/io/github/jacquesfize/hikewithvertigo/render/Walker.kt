@@ -5,6 +5,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -14,8 +15,18 @@ private const val WALK_SPEED = 1.4 * 4
 /** Fastest automatic turn, radians per second. */
 private const val MAX_TURN = 0.6
 
+/** A finger crossing the short side of the screen turns the head by this much, degrees: turning round takes two or three moves. */
+private const val LOOK = 75.0
+/** Up and down there is less to see, and the horizon should stay steady. */
+private const val LOOK_UP = 0.6
+/** How fast the head stops turning after a flick, per second. */
+private const val LOOK_FRICTION = 4.0
+/** Radians per second. */
+private const val FASTEST_LOOK = 6.0
+private const val SLOWEST_LOOK = 0.02
+
 /** Where the person stands on the trail, where they look, and how they move. Knows nothing of loading or drawing. */
-internal class Walker {
+internal class Walker(private val animated: () -> Boolean = { true }) {
     private var samples = emptyList<TrackSample>()
     /** Null until its terrain is loaded: then nothing moves, and there is no view. */
     var path: WalkPath? = null
@@ -37,6 +48,9 @@ internal class Walker {
         private set
     private var pitch = 0.0
     private var slope = 0.0
+    /** The head going on turning after a flick, radians per second. */
+    private var spin = 0.0
+    private var nod = 0.0
     /** Two blocks differ by a few centimetres: this gap closes slowly instead of jolting the view. */
     private var gap = Vec3(0.0, 0.0, 0.0)
 
@@ -47,6 +61,7 @@ internal class Walker {
     fun leave(dist: Double) {
         path = null
         this.dist = dist
+        rest()
         speed = 0.0
     }
 
@@ -56,6 +71,7 @@ internal class Walker {
         this.path = path
         yaw = 0.0
         pitch = -0.08
+        rest()
         standAt(dist)
     }
 
@@ -86,6 +102,29 @@ internal class Walker {
         pitch = (pitch + up).coerceIn(-1.4, 1.2)
     }
 
+    /** The head goes on turning at this speed, radians per second, and slows down. */
+    fun fling(right: Double, up: Double) {
+        if (!animated()) return
+        spin = right.coerceIn(-FASTEST_LOOK, FASTEST_LOOK)
+        nod = up.coerceIn(-FASTEST_LOOK, FASTEST_LOOK)
+    }
+
+    /** Stops the head where it is. */
+    fun rest() {
+        spin = 0.0
+        nod = 0.0
+    }
+
+    private fun turnHead(dt: Double) {
+        if (spin == 0.0 && nod == 0.0) return
+        // Exact way made while slowing down: the same at any frame rate
+        val k = exp(-LOOK_FRICTION * dt)
+        look(spin * (1 - k) / LOOK_FRICTION, nod * (1 - k) / LOOK_FRICTION)
+        spin *= k
+        nod *= k
+        if (hypot(spin, nod) < SLOWEST_LOOK) rest()
+    }
+
     /** Direction in which the walker stands at the edge of the loaded terrain and wants to go on; 0 if none. */
     fun blocked(): Int {
         val path = path ?: return 0
@@ -105,6 +144,7 @@ internal class Walker {
     /** One step of time, in seconds. True when the person has walked. */
     fun advance(dt: Double): Boolean {
         val path = path ?: return false
+        turnHead(dt)
         // Ease in and out of the walk
         speed += (direction * WALK_SPEED - speed) * min(1.0, dt * 3)
         if (direction == 0 && abs(speed) < 0.05) speed = 0.0
@@ -133,7 +173,7 @@ internal class Walker {
     }
 
     /** Something still moves. Waiting for terrain needs no drawing. */
-    val active get() = path != null && (gap.length > 0 || speed != 0.0 || (direction != 0 && blocked() == 0))
+    val active get() = path != null && (gap.length > 0 || spin != 0.0 || nod != 0.0 || speed != 0.0 || (direction != 0 && blocked() == 0))
 
     private fun position() = path?.at(dist)?.let { toWorld(it.x, it.y, it.eye) + gap }
 
@@ -146,6 +186,9 @@ internal class Walker {
         return Camera(eye, eye + gaze, width, height, offsetY, fov = WALK_FOV, near = 0.2, far = far)
     }
 
-    /** Radians for one dp of the finger. */
-    fun perDp(height: Double) = WALK_FOV * PI / 180 / height
+    /** The view follows a finger, or goes on after it: dp, or dp per second, for a view of this size. */
+    fun turn(x: Double, y: Double, width: Double, height: Double, act: (right: Double, up: Double) -> Unit) {
+        val perDp = LOOK * PI / 180 / min(width, height)
+        act(-x * perDp, y * perDp * LOOK_UP)
+    }
 }

@@ -13,8 +13,9 @@ For the detection method, map service pitfalls and design, read `web/CLAUDE.md` 
 | 1. Shared contracts in Kotlin | done |
 | 2. In parallel: `:core`, `:data`, `:render`, `:app` | done |
 | 3. Assembly: first usable version | done |
-| 4. In parallel: walk, exports, offline hikes, GPS and alerts | done, never tried on a real phone |
-| 5. Finish. 6. Signed APK | to do |
+| 4. In parallel: walk, exports, offline hikes, GPS and alerts | done |
+| 5. Finish | started: first corrections after trials on a real phone |
+| 6. Signed APK | to do |
 
 Update this table and the rest of this file with each step.
 
@@ -29,6 +30,7 @@ Update this table and the rest of this file with each step.
 | 3D map on an emulator, about 1 min | `./gradlew :render:assembleDebugAndroidTest`, then `adb -s <emulator> install -r -t <apk>` and `am instrument -w io.github.jacquesfize.hikewithvertigo.render.test/androidx.test.runner.AndroidJUnitRunner` (`connectedAndroidTest` would use every device) |
 | One test class | `./gradlew :core:jvmTest --tests '*ContractsTest'` |
 | Install on the phone or emulator | `./gradlew :app:installDebug` |
+| Build to try on a phone: optimised, replaces the debug app and keeps its data | `./gradlew :app:installTrial` |
 | Record the reference data again (Docker, network) | `./tools/golden/run.sh` |
 
 `JAVA_HOME` and `ANDROID_HOME` must be set, see `README.md`.
@@ -57,8 +59,9 @@ Using them together (`Services.kt` in `:app` joins the modules, `state/Contracts
 - Any view of the map may be asked for while no trail is loaded (a new hike opening, panels changing size): never
   work out a camera view then. This crashed once.
 - Only `content://` files are accepted from other apps: a plain path could point at our own private files.
-- `runAnalysis` carries on when terrain is missing and then finds **fewer** difficult sections. `WatchedHeights` tells;
-  a saved hike, or any hike without network, fails instead. Online, gaps are still accepted as in the web app.
+- `runAnalysis` carries on when terrain is missing and then finds **fewer** difficult sections. `WatchedHeights` tells,
+  and the app then fails with a "try again" button, unlike the web app. A place IGN does not cover is no fault.
+- An exported GPX holds the points of the original file, unlike in the web app: a smoothed trail opened again gives 440 m instead of 601.
 - Never compare coordinates by equality with recorded ones: `tan` and `ln` differ in the last digit from JavaScript.
 
 Versions are in `gradle/libs.versions.toml`. `compileSdk` is 37.2 because Compose refuses 37.0; the target stays 37.
@@ -98,14 +101,17 @@ GPS and alerts:
 3D and memory:
 - Test memory on the API 26 emulator: an app gets 48 MB of heap there. Two 3D views are alive during a walk.
 - Compose may hold a removed view for long: free everything when detached.
+- Terrain is drawn by parts (`MeshPart`), only those the camera sees: at eye level this is what keeps the walk smooth.
 - A 3D view over another needs `setZOrderMediaOverlay`.
+
+Screens:
+- Never trust the speed of a drag on something that moves with the finger, like the sheet: see `Pull` in `Sheet.kt`.
+- A hike sent by another app may arrive in any state: `open()` leaves full screen so that its details are seen.
 
 Texts: a new French strings file needs `tools:locale="fr"`. In a PDF, no `tnum` nor joined letters: they cannot be copied.
 
 ## Known limits, for step 5
 
-- An exported GPX holds the smoothed trail, as in the web app: opened again, the example gives 440 m exposed instead of 601.
-- Online, terrain that fails to load lowers the result with a misleading notice (see `runAnalysis` above).
 - In steep bends of the walk, pieces of the coloured trail go under the rock: its straight pieces cut through the relief.
 - Memory is tight on small phones: 42 of 48 MB during a walk on API 26. Running out of it during the analysis would still crash.
 - `News.kt` does not tell about the features of step 4 yet.

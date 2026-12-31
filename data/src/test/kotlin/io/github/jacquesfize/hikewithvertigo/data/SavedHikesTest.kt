@@ -241,8 +241,6 @@ class SavedHikesTest {
             return heights
         }
         assertNull(watch().fault)
-        assertTrue(hikes.holds(gpx(0.0)))
-        assertFalse(hikes.holds(gpx(0.1)))
         // The analysis asks for the largest blocks
         val size = answers().maxOf { it.length() }
         answers().filter { it.length() == size }.forEach { it.delete() }

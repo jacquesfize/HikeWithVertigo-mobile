@@ -175,14 +175,15 @@ internal class GlRenderer(
         glUniform2f(p["uHeights"], mesh.minHeight, 1 / max(mesh.maxHeight - mesh.minHeight, 1f))
         glUniform1f(p["uRelief"], t.relief)
         glUniform1f(p["uContours"], f.contours)
-        drawMesh(mesh.ground)
+        drawMesh(mesh.ground, f.camera.sees(mesh.ground.parts, mesh.origin))
         mesh.wall?.let {
             use("WALL")
             drawMesh(it)
         }
     }
 
-    private fun drawMesh(mesh: MeshData) {
+    /** [parts]: the only ones to draw, or null for all. */
+    private fun drawMesh(mesh: MeshData, parts: List<MeshPart>? = null) {
         val ids = meshes.getOrPut(mesh) {
             val ids = newArray(2)
             upload(GL_ARRAY_BUFFER, ids[1], mesh.vertices, mesh.vertices.limit())
@@ -195,7 +196,8 @@ internal class GlRenderer(
         }
         glBindVertexArray(ids[0])
         // 32-bit: a grid of 340 x 340 has more corners than 16 bits can number
-        glDrawElements(GL_TRIANGLES, mesh.indices.limit(), GL_UNSIGNED_INT, 0)
+        if (parts == null) glDrawElements(GL_TRIANGLES, mesh.indices.limit(), GL_UNSIGNED_INT, 0)
+        else for (p in parts) glDrawElements(GL_TRIANGLES, p.count, GL_UNSIGNED_INT, p.first * 4)
     }
 
     private fun drawColors(f: Frame, layer: ColorLayer, projection: FloatArray, vararg variants: String) {

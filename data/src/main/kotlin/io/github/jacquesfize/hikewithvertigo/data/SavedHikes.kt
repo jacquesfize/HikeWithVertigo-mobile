@@ -97,9 +97,6 @@ class SavedHikes(private val root: File, private val space: () -> Long = { root.
 
     fun idOf(gpx: ByteArray) = sha256(gpx)
 
-    /** Whether this file is among the saved hikes, complete or not. */
-    suspend fun holds(gpx: ByteArray) = withContext(Dispatchers.IO) { exists(idOf(gpx)) }
-
     /** Throws when it cannot be read. A line cut by a killed app is ignored: its answer is listed again on resuming. */
     private fun needs(id: String): Set<String> = needsFile(id).readLines().filterTo(LinkedHashSet(), ID::matches)
 
@@ -296,7 +293,7 @@ class SavedOsm(private val hikes: SavedHikes, private val network: OsmSource) : 
 
 /**
  * Remembers whether a block could not be loaded. The analysis carries on with gaps, and then finds fewer
- * difficult sections than there are: a damaged or unfinished hike must fail instead.
+ * difficult sections than there are: the hike must fail instead.
  */
 class WatchedHeights(private val source: HeightSource) : HeightSource {
     @Volatile var fault: Exception? = null

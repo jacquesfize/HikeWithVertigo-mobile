@@ -122,6 +122,33 @@ class TrekViewModelTest {
         assertEquals(TrekError.SIZE, model.state.value.error)
     }
 
+    @Test fun triesTheSameHikeAgain() = scope.runTest {
+        var fault: Exception? = IOException()
+        val saved = SavedStateHandle()
+        val model = model(saved, loader = { _, _ -> fault?.let { throw it } ?: fixtureTrek().first })
+        model.retry()
+        model.open(document)
+        advanceUntilIdle()
+        assertEquals(TrekError.NETWORK, model.state.value.error)
+        fault = null
+        model.retry()
+        advanceUntilIdle()
+        assertNull(model.state.value.error)
+        assertEquals("Fixture", model.state.value.trek?.name)
+        assertEquals(List(2) { document }, files.read.toList<TrekSource>())
+    }
+
+    @Test fun leavesFullScreenForAnotherHikeOnly() = scope.runTest {
+        val saved = SavedStateHandle()
+        val model = model(saved)
+        model.open(document)
+        advanceUntilIdle()
+        model.setFullscreen(true)
+        assertEquals(true, model(saved).also { advanceUntilIdle() }.state.value.fullscreen)
+        model.open(TrekSource.Example)
+        assertEquals(false, model.state.value.fullscreen)
+    }
+
     @Test fun onlyTheLastFileChosenIsShown() = scope.runTest {
         val gates = List(2) { CompletableDeferred<Unit>() }
         var calls = 0

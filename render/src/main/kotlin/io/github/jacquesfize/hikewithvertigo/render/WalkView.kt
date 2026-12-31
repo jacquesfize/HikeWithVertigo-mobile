@@ -1,5 +1,6 @@
 package io.github.jacquesfize.hikewithvertigo.render
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -7,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import io.github.jacquesfize.hikewithvertigo.core.Area
@@ -67,6 +69,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
 
     private val density = resources.displayMetrics.density
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
+    private val flick = ViewConfiguration.get(context).scaledMinimumFlingVelocity
     /** Loading ahead stays silent until the walker has to wait for it. */
     private var busy = false
     private var ahead = false
@@ -77,7 +80,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
     private var shown: Shown? = null
     private var layer = MapLayer.PHOTO
     private var insetBottom = 0
-    private val walker = Walker()
+    private val walker = Walker { ValueAnimator.areAnimatorsEnabled() }
     private var block: Block? = null
     /** Last view, kept while the terrain of another place loads. */
     private var frozen: Camera? = null
@@ -468,6 +471,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
     /** Finger holding an arrow down; a second one can look around meanwhile. */
     private var holding = -1
     private var looking = -1
+    private var speed: VelocityTracker? = null
     private var lastX = 0f
     private var lastY = 0f
     private var startX = 0f
@@ -475,6 +479,11 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (walker.path == null) return super.onTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            speed?.recycle()
+            speed = VelocityTracker.obtain()
+        }
+        speed?.addMovement(event)
         val i = event.actionIndex
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
@@ -488,6 +497,8 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
                     walk(way)
                 } else if (looking < 0) {
                     looking = event.getPointerId(i)
+                    // A touch stops the view, as it does for a list
+                    walker.rest()
                     lastX = event.getX(i)
                     lastY = event.getY(i)
                     startX = lastX
@@ -502,8 +513,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
                     val (x, y) = event.getX(k) to event.getY(k)
                     // A drag moves the view, not the attention
                     if (hypot(x - startX, y - startY) > slop) tapped = null
-                    val perPixel = walker.perDp((height / density).toDouble()) / density
-                    walker.look((lastX - x) * perPixel, (y - lastY) * perPixel)
+                    turn(x - lastX, y - lastY, walker::look)
                     lastX = x
                     lastY = y
                     redraw()
@@ -512,13 +522,29 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                 val id = event.getPointerId(i)
                 if (id == holding) { holding = -1; letGo() }
-                if (id == looking) looking = -1
+                if (id == looking) {
+                    looking = -1
+                    speed?.let {
+                        it.computeCurrentVelocity(1000)
+                        val (vx, vy) = it.getXVelocity(id) to it.getYVelocity(id)
+                        if (hypot(vx, vy) > flick && hypot(event.getX(i) - startX, event.getY(i) - startY) > slop) turn(vx, vy, walker::fling)
+                    }
+                    redraw()
+                }
                 if (event.actionMasked == MotionEvent.ACTION_UP) performClick()
             }
             MotionEvent.ACTION_CANCEL -> { holding = -1; looking = -1; letGo() }
         }
+        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            speed?.recycle()
+            speed = null
+        }
         return true
     }
+
+    /** Pixels, or pixels per second. */
+    private fun turn(x: Float, y: Float, act: (Double, Double) -> Unit) =
+        walker.turn((x / density).toDouble(), (y / density).toDouble(), (width / density).toDouble(), (height / density).toDouble(), act)
 
     override fun performClick(): Boolean {
         super.performClick()

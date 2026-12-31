@@ -58,9 +58,9 @@ class Services(context: HikeApplication) {
         val parsed = withContext(Dispatchers.Default) { GpxReader.parse(gpx.inputStream()) }
         val watched = WatchedHeights(heights)
         val trek = runAnalysis(parsed, watched, overpass, onProgress)
-        // Gaps hide difficult sections. A saved hike has none unless it is damaged or unfinished, and a weak
-        // signal in the mountains counts as a network: never show it with gaps
-        watched.fault?.let { if (context.isOffline() || saved.holds(gpx)) throw it }
+        // Gaps hide difficult sections: better no result than one that is too low. What did arrive is kept, so
+        // trying again is quick. Places IGN does not cover are no fault: it answers that it knows nothing there
+        watched.fault?.let { throw it }
         trek
     }
 
