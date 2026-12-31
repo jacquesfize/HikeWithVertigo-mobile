@@ -189,6 +189,8 @@
 
     <string name="menu_open">Menu</string>
     <string name="menu_close">Fermer le menu</string>
+    <string name="menu_guide">Guide d’utilisation</string>
+    <string name="menu_guide_address">https://github.com/jacquesfize/HikeWithVertigo-mobile/blob/main/docs/guide.md</string>
     <string name="brand_caution">Une aide pour préparer une sortie, pas une garantie de sécurité.</string>
     <string name="brand_language">Langue</string>
     <string name="language_system">Celle du téléphone</string>

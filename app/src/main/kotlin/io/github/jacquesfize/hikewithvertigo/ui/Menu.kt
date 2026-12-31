@@ -4,6 +4,7 @@ import android.app.LocaleManager
 import android.content.Context
 import android.os.Build
 import android.os.LocaleList
+import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,7 +55,7 @@ import androidx.core.view.WindowCompat
 import io.github.jacquesfize.hikewithvertigo.BuildConfig
 import io.github.jacquesfize.hikewithvertigo.R
 
-/** What is read or set once in a while, in a drawer on the right: language, levels, news, sources and limits. */
+/** What is read or set once in a while, in a drawer on the right: language, guide, levels, news, sources and limits. */
 @Composable
 internal fun Menu(onLevels: () -> Unit, onNews: () -> Unit, onClose: () -> Unit) = Dialog(
     onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -79,6 +81,7 @@ internal fun Menu(onLevels: () -> Unit, onNews: () -> Unit, onClose: () -> Unit)
                 Separator()
                 LanguageRow()
             }
+            GuideRow()
             LinkRow(stringResource(R.string.levels_title), onLevels)
             LinkRow(stringResource(R.string.news_title), onNews)
             Block(stringResource(R.string.brand_sources)) {
@@ -104,6 +107,20 @@ private fun DarkSystemBarIcons() {
         WindowCompat.getInsetsController(window, view).apply {
             isAppearanceLightStatusBars = true
             isAppearanceLightNavigationBars = true
+        }
+    }
+}
+
+/** The guide is a web page, in the language of the app: it opens in the browser. */
+@Composable
+private fun GuideRow() {
+    val context = LocalContext.current
+    val browser = LocalUriHandler.current
+    val address = stringResource(R.string.menu_guide_address)
+    LinkRow(stringResource(R.string.menu_guide)) {
+        // Compose reports a phone without any browser this way
+        try { browser.openUri(address) } catch (_: IllegalArgumentException) {
+            Toast.makeText(context, R.string.exports_no_app, Toast.LENGTH_LONG).show()
         }
     }
 }

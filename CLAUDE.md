@@ -117,6 +117,9 @@ Screens:
 - Browsers lend a file for a moment only: `AndroidDocuments` keeps a private copy of the last one, for when Android closes the app.
 - A hike sent by another app may arrive in any state: `open()` leaves full screen so that its details are seen.
 
+The menu opens the guide on GitHub (`menu_guide_address`, one per language): installed apps keep that address, so do not
+move or rename `docs/guide.md` and `docs/en/guide.md`.
+
 Texts: a new French strings file needs `tools:locale="fr"`. In a PDF, no `tnum` nor joined letters: they cannot be copied.
 
 ## Known limits, for step 5
