@@ -5,9 +5,12 @@ import io.github.jacquesfize.hikewithvertigo.core.TrackSample
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import kotlin.math.PI
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.sin
 
 /** Above the ground, metres. */
 private const val LIFT = 0.3
@@ -22,6 +25,23 @@ internal class TrailGeometry(
     /** First piece after each sample, plus the total at the end. */
     val starts: IntArray,
 )
+
+/** Circle laid on the ground, one stroke. [spare]: height where the ground is unknown. */
+internal fun buildRing(x: Double, y: Double, radius: Double, ground: HeightAt, spare: Double): TrailGeometry {
+    val count = 72
+    val origin = toWorld(x, y, 0.0)
+    val points = List(count + 1) {
+        val px = x + radius * sin(2 * PI * it / count)
+        val py = y + radius * cos(2 * PI * it / count)
+        toWorld(px, py, ground.at(px, py).let { h -> if (h.isNaN()) spare else h } + LIFT)
+    }
+    val pieces = ByteBuffer.allocateDirect(count * 24).order(ByteOrder.nativeOrder()).asFloatBuffer()
+    for (i in 0 until count) for (p in listOf(points[i], points[i + 1])) {
+        pieces.put((p.x - origin.x).toFloat()).put(p.y.toFloat()).put((p.z - origin.z).toFloat())
+    }
+    pieces.flip()
+    return TrailGeometry(points, origin, pieces, intArrayOf(0, count))
+}
 
 /** Neighbouring pieces drawn alike. */
 internal class Run(val first: Int, val count: Int, val level: Int)

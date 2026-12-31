@@ -125,6 +125,7 @@ internal class GlRenderer(
         glEnable(GL_BLEND)
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
         f.trail?.let { drawTrail(f, it, projection) }
+        f.ring?.let { drawRing(f, it, projection) }
         drawSprites(f, projection)
         glDepthMask(true)
         glBindVertexArray(0)
@@ -188,33 +189,9 @@ internal class GlRenderer(
     private fun drawTrail(f: Frame, trail: TrailLayer, projection: FloatArray) {
         val g = trail.geometry
         if (g.pieces.limit() == 0) return
-        val p = program("line", LINE_VERTEX, LINE_FRAGMENT)
-        glUseProgram(p.id)
-        glUniformMatrix4fv(p["uView"], 1, false, f.camera.viewMatrix(g.origin), 0)
-        glUniformMatrix4fv(p["uProjection"], 1, false, projection, 0)
-        glUniform2f(p["uViewport"], width.toFloat(), height.toFloat())
-        glUniform1f(p["uNear"], f.camera.near.toFloat())
-        val ids = lines.getOrPut(g) {
-            newArray(1).also {
-                upload(GL_ARRAY_BUFFER, it[1], g.pieces, g.pieces.limit() * 4)
-                for (i in 0..1) {
-                    glEnableVertexAttribArray(i)
-                    glVertexAttribDivisor(i, 1)
-                }
-            }
-        }
-        glBindVertexArray(ids[0])
-        glBindBuffer(GL_ARRAY_BUFFER, ids[1])
+        val p = useLine(f, g, projection)
 
-        fun draw(run: Run, width: Float, color: Long, alpha: Float = 1f) {
-            glUniform1f(p["uWidth"], width * f.density)
-            val c = rgb(color)
-            glUniform4f(p["uColor"], c[0], c[1], c[2], alpha)
-            // OpenGL ES 3.0 cannot start at a given instance: the pointers move instead
-            glVertexAttribPointer(0, 3, GL_FLOAT, false, 24, run.first * 24)
-            glVertexAttribPointer(1, 3, GL_FLOAT, false, 24, run.first * 24 + 12)
-            glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, run.count)
-        }
+        fun draw(run: Run, width: Float, color: Long, alpha: Float = 1f) = drawRun(f, p, run, width, color, alpha)
         fun width(level: Int) = WIDTH * LEVEL_WIDTH[level].toFloat()
 
         // Faint where the terrain hides it. The stencil paints each pixel once, or the joints would show as darker beads
@@ -232,6 +209,46 @@ internal class GlRenderer(
         for (r in trail.runs) draw(r, width(r.level) + CASING, WHITE)
         // The hardest last: where the trail crosses itself, it must never look easier than it is
         for (r in trail.runs.sortedBy { it.level }) draw(r, width(r.level), LEVEL_COLORS[r.level])
+    }
+
+    /** Prepares the drawing of a line, by pieces. */
+    private fun useLine(f: Frame, g: TrailGeometry, projection: FloatArray): Program {
+        val p = program("line", LINE_VERTEX, LINE_FRAGMENT)
+        glUseProgram(p.id)
+        glUniformMatrix4fv(p["uView"], 1, false, f.camera.viewMatrix(g.origin), 0)
+        glUniformMatrix4fv(p["uProjection"], 1, false, projection, 0)
+        glUniform2f(p["uViewport"], width.toFloat(), height.toFloat())
+        glUniform1f(p["uNear"], f.camera.near.toFloat())
+        val ids = lines.getOrPut(g) {
+            newArray(1).also {
+                upload(GL_ARRAY_BUFFER, it[1], g.pieces, g.pieces.limit() * 4)
+                for (i in 0..1) {
+                    glEnableVertexAttribArray(i)
+                    glVertexAttribDivisor(i, 1)
+                }
+            }
+        }
+        glBindVertexArray(ids[0])
+        glBindBuffer(GL_ARRAY_BUFFER, ids[1])
+        return p
+    }
+
+    private fun drawRun(f: Frame, p: Program, run: Run, width: Float, color: Long, alpha: Float = 1f) {
+        glUniform1f(p["uWidth"], width * f.density)
+        val c = rgb(color)
+        glUniform4f(p["uColor"], c[0], c[1], c[2], alpha)
+        // OpenGL ES 3.0 cannot start at a given instance: the pointers move instead
+        glVertexAttribPointer(0, 3, GL_FLOAT, false, 24, run.first * 24)
+        glVertexAttribPointer(1, 3, GL_FLOAT, false, 24, run.first * 24 + 12)
+        glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, run.count)
+    }
+
+    private fun drawRing(f: Frame, ring: RingLayer, projection: FloatArray) {
+        val p = useLine(f, ring.geometry, projection)
+        val all = Run(0, ring.geometry.starts.last(), 0)
+        glUniform1f(p["uOnce"], 0f)
+        drawRun(f, p, all, 4f, WHITE)
+        drawRun(f, p, all, 2f, ring.color)
     }
 
     private fun drawSprites(f: Frame, projection: FloatArray) {
@@ -272,7 +289,7 @@ internal class GlRenderer(
         meshes.entries.removeIf { (mesh, ids) ->
             terrains.none { it.mesh.ground === mesh || it.mesh.wall === mesh }.also { if (it) free(ids) }
         }
-        lines.entries.removeIf { (trail, ids) -> (f?.trail?.geometry !== trail).also { if (it) free(ids) } }
+        lines.entries.removeIf { (line, ids) -> (f?.trail?.geometry !== line && f?.ring?.geometry !== line).also { if (it) free(ids) } }
         maps.entries.removeIf { (image, id) ->
             terrains.none { it.image === image }.also { if (it) glDeleteTextures(1, intArrayOf(id), 0) }
         }

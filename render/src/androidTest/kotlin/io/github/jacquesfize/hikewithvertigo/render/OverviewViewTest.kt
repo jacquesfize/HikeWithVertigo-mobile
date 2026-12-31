@@ -10,6 +10,7 @@ import android.view.MotionEvent.PointerCoords
 import android.view.MotionEvent.PointerProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.jacquesfize.hikewithvertigo.core.Here
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
 import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
 import java.io.File
@@ -187,6 +188,26 @@ class OverviewViewTest {
         rest()
         assertEquals(listOf("loading true", "loading false"), main { activity.events.filter { it.startsWith("loading") }.distinct() })
         assertTrue(main { activity.events.none { it.startsWith("error") } })
+        assertDrawn()
+    }
+
+    @Test fun followsThePersonUntilTheMapIsMoved() {
+        main { map.setHere(Here(0.0, 0.0, 15.0), follow = true) }
+        rest()
+        fun away(x: Double) = main { map.camera.target.let { hypot(it.x - x, it.z) } }
+        assertTrue("centred", away(0.0) < 5)
+        main { map.setHere(Here(10.0, 0.0, 15.0), follow = true) }
+        rest()
+        assertTrue("a few steps do not move the map", away(0.0) < 5)
+        main { map.setHere(Here(500.0, 0.0, 15.0), follow = true) }
+        rest()
+        assertTrue("caught up", away(500.0) < 5)
+        fingers(300f to 500f)
+        assertEquals(1, main { activity.events.count { it == "follow end" } })
+        // Far from the hike there is nothing to follow
+        main { map.setHere(Here(90_000.0, 0.0, 15.0), follow = true) }
+        rest()
+        assertTrue(away(0.0) < 3000)
         assertDrawn()
     }
 

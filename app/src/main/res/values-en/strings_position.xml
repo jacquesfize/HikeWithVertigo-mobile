@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="position_show">Show my position</string>
+    <string name="position_follow">Follow my position</string>
+    <string name="position_hide">Hide my position</string>
+    <string name="position_unfollow">Stop following my position</string>
+    <string name="position_searching">Looking for GPS…</string>
+    <string name="position_searching_text">It works best outdoors, under an open sky.</string>
+    <string name="position_at">You are at km\u00a0%1$s</string>
+    <string name="position_accuracy">Within %1$s</string>
+    <string name="position_away">You are %1$s from the route</string>
+    <string name="position_old">Last known position: GPS no longer answers.</string>
+    <string name="position_vague">Position too imprecise</string>
+    <string name="position_refused">Without your permission, the app cannot show where you are on the map.</string>
+    <string name="position_blocked">Android no longer asks for access to your precise position. You can grant it in the settings of the app.</string>
+    <string name="position_approximate">An approximate position, within one or two kilometres, cannot place you on a path. Allow the precise position.</string>
+    <string name="position_off">Location is turned off on this phone.</string>
+    <string name="position_no_gps">This device has no GPS.</string>
+    <string name="position_allow">Allow</string>
+    <string name="position_settings">Settings</string>
+    <string name="position_turn_on">Turn on</string>
+
+    <string name="hike_start">Start the hike</string>
+    <string name="hike_stop">Stop</string>
+    <string name="hike_stop_long">Stop the hike</string>
+    <string name="hike_what">While you walk, the phone vibrates and shows a notification before each difficult section detected on this route, even with the screen off.</string>
+    <string name="hike_what_none">With your settings, no section is detected on this route. You will only be told if GPS is lost or if you leave the track.</string>
+    <string name="hike_lead">Warn me before the section</string>
+    <string name="hike_caution">No alert does not mean no danger.</string>
+    <string name="hike_caution_text">The analysis does not see everything, and GPS can be wrong or get lost, especially near cliffs and in forests. Trust what you see first.</string>
+    <string name="hike_vibrations">Three long vibrations announce a section. Two short ones mean that GPS is lost or that you left the route.</string>
+    <string name="hike_alive">Alerts last as long as the notification of the hike stays there. They use battery: remember to stop them at the end.</string>
+    <string name="hike_privacy">Your position stays on this phone. It is neither saved nor sent.</string>
+    <string name="hike_no_notifications">Notifications are refused. The phone will vibrate, but nothing will say why, nor whether alerts still work.</string>
+    <string name="hike_saver_title">The battery saver may turn GPS off</string>
+    <string name="hike_saver_text">With the screen off, alerts may no longer come. Turn the battery saver off during the hike.</string>
+    <string name="hike_start_anyway">Start without notifications</string>
+
+    <string name="hike_channel_ongoing">Hike in progress</string>
+    <string name="hike_channel_alerts">Alerts during the hike</string>
+    <string name="hike_channel_alerts_text">Difficult sections, GPS lost and leaving the route</string>
+    <string name="hike_section_1">noticeable section</string>
+    <string name="hike_section_2">difficult section</string>
+    <string name="hike_section_3">very difficult section</string>
+    <string name="hike_section_4">extreme section</string>
+    <string name="hike_ahead">In %1$s: %2$s</string>
+    <string name="hike_length">For about %1$s</string>
+    <string name="hike_left">About %1$s left</string>
+    <plurals name="hike_more">
+        <item quantity="one">Another follows closely: %2$s.</item>
+        <item quantity="other">%1$d others follow closely, up to: %2$s.</item>
+    </plurals>
+    <string name="hike_searching">Hike in progress: looking for GPS</string>
+    <string name="hike_next">%1$s in %2$s</string>
+    <string name="hike_inside">You are in a section: %1$s</string>
+    <string name="hike_no_next">Hike in progress: no other section detected</string>
+    <string name="hike_lost">GPS lost: no more alerts</string>
+    <string name="hike_imprecise">Position too imprecise: no more alerts</string>
+    <string name="hike_lost_text">No section can be announced while the position is missing.</string>
+    <string name="hike_switched_off">Location turned off: no more alerts</string>
+    <string name="hike_switched_off_text">Turn location on again on the phone for alerts to resume.</string>
+    <string name="hike_signal_back">GPS found again</string>
+    <string name="hike_resumed">Alerts resume.</string>
+    <string name="hike_away">Off the route by %1$s: no alerts</string>
+    <string name="hike_away_text">Difficult sections are only announced on the track.</string>
+    <string name="hike_back_on_trail">Back on the route</string>
+    <string name="hike_interrupted_title">Alerts have stopped</string>
+    <string name="hike_interrupted_text">Android closed the app or withdrew access to the position. Open it and start the hike again.</string>
+    <string name="hike_interrupted_here">Android closed the app or withdrew access to the position. Start the hike again to resume them.</string>
+    <string name="hike_elsewhere">Hike in progress on another track: %1$s</string>
+    <string name="hike_elsewhere_text">Alerts follow that other track, not the one shown.</string>
+</resources>

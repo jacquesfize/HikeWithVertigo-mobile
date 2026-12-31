@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.view.MotionEvent
 import android.widget.FrameLayout
 import io.github.jacquesfize.hikewithvertigo.core.HeightGrid
+import io.github.jacquesfize.hikewithvertigo.core.Here
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
 import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
 import io.github.jacquesfize.hikewithvertigo.core.Section
@@ -24,9 +25,11 @@ import io.github.jacquesfize.hikewithvertigo.core.overBridges
 import io.github.jacquesfize.hikewithvertigo.core.overviewArea
 import io.github.jacquesfize.hikewithvertigo.core.sectionArea
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.withContext
@@ -40,6 +43,9 @@ private const val SIGN_STEP = 1.08f
 private const val SIGN_LIFT = 5f
 private const val PIN = 38f
 private const val DOT = 18f
+private const val HERE = 24f
+/** Farthest view when the map starts to follow the person, metres. */
+private const val FOLLOW_FROM = 600.0
 
 /**
  * The whole trail on its terrain, in 3D. Loads when attached to a window, frees everything when detached, and
@@ -68,6 +74,12 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     private var layer = MapLayer.IGN
     private var contours = false
     private var hovered: Int? = null
+    private var here: Here? = null
+    private var hereAt: Vec3? = null
+    private var ring: RingLayer? = null
+    private var following = false
+    /** The map already came closer to the person. */
+    private var near = false
     private var insetTop = 0
     private var insetBottom = 0
     private var insetRight = 0
@@ -89,7 +101,10 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         { base?.let { orbit.camera.distance + it.mesh.bounds.longestSide * 1.5 } ?: 0.0 }, ::redraw,
     )
     private val detail = Detail(scope, source, density, { orbit.camera }, ::detailBase, ::showPatch)
-    private val gestures = Gestures(context, density, orbit, ::onTap, ::redraw)
+    private val gestures = Gestures(context, density, orbit, ::onTap) {
+        endFollow()
+        redraw()
+    }
 
     private val scene = object : Scene {
         override fun onFrame(dt: Double): Boolean {
@@ -135,6 +150,8 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         selected = null
         visiting = false
         hovered = null
+        here = null
+        endFollow()
         placed = false
         redraw()
         load()
@@ -164,7 +181,10 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         val same = section?.id == selected?.id && !visiting
         selected = section
         // Settings may refresh the section object: keep the camera the person chose
-        if (!same) showSelection(smooth = true)
+        if (!same) {
+            endFollow()
+            showSelection(smooth = true)
+        }
         redraw()
     }
 
@@ -174,6 +194,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         val a = from.coerceIn(t.points.indices)
         val b = to.coerceIn(a, t.points.size - 1)
         visiting = true
+        endFollow()
         // Kept from the current view, so that the person does not lose their bearings
         val c = orbit.camera
         val side = Direction(c.position.x - c.target.x, c.target.z - c.position.z)
@@ -184,6 +205,15 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     override fun hover(sample: Int?) {
         if (sample == hovered) return
         hovered = sample
+        redraw()
+    }
+
+    override fun setHere(here: Here?, follow: Boolean) {
+        if (!follow || !following) near = false
+        following = follow
+        this.here = here
+        placeHere()
+        keepInView()
         redraw()
     }
 
@@ -251,6 +281,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         pins = endPins(line.points, trek.bounds.longestSide)
         if (placed) orbit.settle() else showSelection(smooth = false)
         placed = true
+        keepInView()
     }
 
     private suspend fun trailOn(trek: TrekAnalysis, signs: List<EquipmentMark>, heights: Ground, step: Double) =
@@ -265,6 +296,42 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         trail = line
         applyLevels()
         altitudes.refresh()
+        placeHere()
+    }
+
+    /** On the ground as it is drawn now. Nothing is shown outside the terrain: there is no ground to stand on. */
+    private fun placeHere() {
+        val h = here
+        val points = trail?.points
+        val inside = h != null && base?.mesh?.bounds.let { it == null || h.x in it.minX..it.maxX && h.y in it.minY..it.maxY }
+        if (h == null || points.isNullOrEmpty() || !inside) {
+            hereAt = null
+            ring = null
+            return
+        }
+        val height = ground.at(h.x, h.y).let { g -> if (!g.isNaN()) g else points.minBy { hypot(it.x - h.x, it.z + h.y) }.y }
+        hereAt = toWorld(h.x, h.y, height)
+        ring = RingLayer(buildRing(h.x, h.y, h.accuracy, ground, height), if (h.fresh) Pictures.BLUE else Pictures.GREY)
+    }
+
+    /** Moves only once the person nears the border: a map that slides at each step is tiring, and drains the battery. */
+    private fun keepInView() {
+        val at = hereAt?.takeIf { following } ?: return
+        val camera = orbit.camera
+        val p = camera.project(at)
+        val middle = p.seen && abs(p.x - (camera.width / 2 - camera.offsetX)) < camera.width * freeAcross / 4 &&
+            abs(p.y - (camera.height / 2 - camera.offsetY)) < camera.height * free / 4
+        if (middle && near) return
+        val offset = (camera.position - camera.target) * if (near) 1.0 else min(1.0, FOLLOW_FROM / camera.distance)
+        near = true
+        visiting = true
+        orbit.show({ View(at, at + offset) }, smooth = true)
+    }
+
+    private fun endFollow() {
+        if (!following) return
+        following = false
+        listener?.onFollowEnd()
     }
 
     private fun endPins(points: List<Vec3>, size: Double): List<Pin> {
@@ -328,6 +395,8 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         base = null
         patch = null
         trail = null
+        hereAt = null
+        ring = null
         ground = Ground(null)
         runs = emptyList()
         marks = emptyList()
@@ -430,7 +499,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         val distance = orbit.camera.distance
         return Frame(
             orbit.camera, terrains, line?.let { TrailLayer(it, runs, outlined) }, sprites(line), if (contours) density else 0f,
-            distance + orbit.extent * 0.2, distance + orbit.extent * 4, density,
+            distance + orbit.extent * 0.2, distance + orbit.extent * 4, density, ring,
         )
     }
 
@@ -450,6 +519,8 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         }
         // Start and end stay above equipment
         for (p in pins) add(Sprite(p.picture, points[p.index], PIN * Pictures.PIN_RATIO * density, PIN * density, PIN * 0.46f * density))
+        // Above the rest: where am I is the first question
+        hereAt?.let { add(Sprite(if (here?.fresh == true) Pictures.HERE else Pictures.HERE_OLD, it, HERE * density, HERE * density, hidden = Hidden.SHOWN)) }
         hovered?.let(points::getOrNull)?.let { add(Sprite(Pictures.DOT, it, DOT * density, DOT * density, hidden = Hidden.SHOWN)) }
     }
 

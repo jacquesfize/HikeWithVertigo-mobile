@@ -28,6 +28,8 @@ internal class TerrainLayer(
 
 internal class TrailLayer(val geometry: TrailGeometry, val runs: List<Run>, /** Pieces with a dark outline. */ val outlined: Run?)
 
+internal class RingLayer(val geometry: TrailGeometry, val color: Long)
+
 internal enum class Hidden { FAINT, GONE, SHOWN }
 
 /** Sizes and shifts are in pixels, y upwards. [picture] names a drawing of Pictures.kt. */
@@ -49,4 +51,6 @@ internal class Frame(
     val fogTo: Double,
     /** Pixels per dp. */
     val density: Float,
+    /** Circle around the person's position. */
+    val ring: RingLayer? = null,
 )

@@ -167,7 +167,7 @@ private class ProfileShapes(
 @Composable
 internal fun ElevationProfile(
     trek: OpenTrek, scored: ScoredTrek, selected: String?, hovered: StateFlow<Int?>,
-    onHover: (Int?) -> Unit, onSelect: (String) -> Unit, onVisit: (Int) -> Unit, modifier: Modifier = Modifier,
+    onHover: (Int?) -> Unit, onSelect: (String) -> Unit, onVisit: (Int) -> Unit, modifier: Modifier = Modifier, here: ShownHere? = null,
 ) = BoxWithConstraints(modifier) {
     val formats = rememberFormats()
     val measurer = rememberTextMeasurer()
@@ -182,11 +182,13 @@ internal fun ElevationProfile(
     val at = touched?.takeIf { it in samples.indices }
     val stats = trek.analysis.stats
     val description = stringResource(R.string.detail_profile, formats.length(stats.length), formats.metres(stats.minEle), formats.metres(stats.maxEle))
+    val person = here?.onMap?.collectAsStateWithLifecycle()?.value?.takeIf { it.place != null }
+    val personSaid = person?.place?.let { ". " + stringResource(R.string.position_at, formats.km(it.dist)) }.orEmpty()
     val position = (at ?: 0).let { "km ${formats.km(samples[it].dist)}, ${formats.metres(samples[it].ele)}, ${formats.level(scored.levels[it])}" }
 
     Canvas(
         Modifier.fillMaxSize().semantics {
-            contentDescription = description
+            contentDescription = description + personSaid
             stateDescription = position
             // Lets TalkBack move along the trail like a slider, about 100 m at a time
             progressBarRangeInfo = ProgressBarRangeInfo((at ?: 0).toFloat(), 0f..samples.lastIndex.toFloat(), max(0, samples.size / 10 - 1))
@@ -231,6 +233,7 @@ internal fun ElevationProfile(
             drawPath(p.outline, Palette.Ink, style = pen(1.2.dp.toPx()))
             equipmentSymbol(p.kind, Offset((p.pin.x - 6.6f).dp.toPx(), (p.pin.top + 2.4f).dp.toPx()), 0.55f.dp.toPx(), 2.6f)
         }
+        person?.place?.let { drawPerson(shapes, samples[nearestSample(samples, it.dist)].ele, it.dist, person.here?.fresh == true) }
         if (at != null) drawCursor(shapes, samples[at].ele, scored.levels[at], formats, samples[at].dist, measurer)
     }
 }
@@ -279,6 +282,17 @@ private fun DrawScope.hatch(run: RunShape) = clipPath(run.area) {
             x += step
         }
     }
+}
+
+/** Same mark as on the map: hollow once the position is old. */
+private fun DrawScope.drawPerson(shapes: ProfileShapes, ele: Double, dist: Double, fresh: Boolean) {
+    val x = shapes.x(dist)
+    val color = if (fresh) Palette.Here else Palette.InkSoft
+    drawLine(color, Offset(x, shapes.top), Offset(x, shapes.base), 2.dp.toPx())
+    if (!ele.isFinite()) return
+    val at = Offset(x, shapes.y(ele))
+    drawCircle(Color.White, 8.dp.toPx(), at)
+    if (fresh) drawCircle(color, 6.dp.toPx(), at) else drawCircle(color, 5.dp.toPx(), at, style = Stroke(2.dp.toPx()))
 }
 
 private fun DrawScope.drawCursor(
