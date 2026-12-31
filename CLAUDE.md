@@ -15,7 +15,7 @@ For the detection method, map service pitfalls and design, read `web/CLAUDE.md` 
 | 3. Assembly: first usable version | done |
 | 4. In parallel: walk, exports, offline hikes, GPS and alerts | done |
 | 5. Finish | large text, news, user guide, panel hidden in landscape: done. Left: TalkBack and battery on a real phone, steep bends of the walk |
-| 6. Signed APK | release workflow ready, never run on GitHub; the user has to create the key |
+| 6. Signed APK | done: v0.1.0 and v0.2.0 are on GitHub |
 
 Update this table and the rest of this file with each step.
 
@@ -31,11 +31,12 @@ Update this table and the rest of this file with each step.
 | One test class | `./gradlew :core:jvmTest --tests '*ContractsTest'` |
 | Install on the phone or emulator | `./gradlew :app:installDebug` |
 | Build to try on a phone: optimised, replaces the debug app and keeps its data | `./gradlew :app:installTrial` |
-| Signed APK: publish a release on GitHub (`.github/workflows/release.yml`) | see `README.md` |
+| Signed APK: publish a release on GitHub (`.github/workflows/release.yml`) | see `CONTRIBUTING.md` |
 | User guide, in French | `docs/guide.md`, to keep in step with the texts of the app |
+| Pictures of `README.md`, in English, from an emulator | `docs/images/`, to take again when the screens change |
 | Record the reference data again (Docker, network) | `./tools/golden/run.sh` |
 
-`JAVA_HOME` and `ANDROID_HOME` must be set, see `README.md`.
+`JAVA_HOME` and `ANDROID_HOME` must be set, see `CONTRIBUTING.md`.
 
 ## Modules
 

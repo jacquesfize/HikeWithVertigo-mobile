@@ -1,53 +1,88 @@
+<div align="center">
+
+<img src="docs/images/logo.svg" width="96" alt="HikeWithVertigo logo">
+
 # HikeWithVertigo for Android
 
-Native Android version (Kotlin) of [HikeWithVertigo](web/README.md): it reads a GPX file and shows
-which sections of a hike may be hard for people with a fear of heights. iOS may follow.
+**See where a hike runs beside a drop, before you go.**
 
-It helps prepare an outing. It is not a safety guarantee or medical advice.
+[![Release](https://img.shields.io/github/v/release/jacquesfize/HikeWithVertigo-mobile?color=6AB04C)](https://github.com/jacquesfize/HikeWithVertigo-mobile/releases/latest)
+[![Release build](https://img.shields.io/github/actions/workflow/status/jacquesfize/HikeWithVertigo-mobile/release.yml?label=release%20build)](https://github.com/jacquesfize/HikeWithVertigo-mobile/actions/workflows/release.yml)
+[![Android 8+](https://img.shields.io/badge/Android-8%2B-12343B?logo=android&logoColor=white)](#get-started)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)](CONTRIBUTING.md)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-12343B)](LICENSE)
 
-**Status:** in preparation, no app to install yet. User guide, in French: [docs/guide.md](docs/guide.md).
+[Get started](#get-started) · [User guide (French)](docs/guide.md) · [Contributing](CONTRIBUTING.md) · [Web app](https://github.com/jacquesfize/HikeWithVertigo)
 
-The web app is a git submodule in `web/`, used as the reference for the detection:
+</div>
+
+HikeWithVertigo reads the GPX file of a hike, measures the terrain on both sides of the trail and shows
+which sections may be hard for people with a fear of heights.
+
+<table>
+  <tr>
+    <td><img src="docs/images/map.webp" width="200" alt="3D map of a hike, with its difficult sections in colour and the elevation profile"></td>
+    <td><img src="docs/images/section.webp" width="200" alt="A section rated extreme: 69° slope and 34 m drop on the right"></td>
+    <td><img src="docs/images/walk.webp" width="200" alt="The same section seen at eye level"></td>
+    <td><img src="docs/images/details.webp" width="200" alt="Sensitivity settings and list of the sections"></td>
+  </tr>
+  <tr>
+    <td align="center">The whole hike in 3D</td>
+    <td align="center">Why a section is flagged</td>
+    <td align="center">The section on foot</td>
+    <td align="center">Your own sensitivity</td>
+  </tr>
+</table>
+
+> [!WARNING]
+> The app helps prepare an outing. It is not a safety guarantee or medical advice. It does not see the width of
+> the path, vegetation, snow or small ledges: detecting nothing does not mean that there is no danger.
+
+## Features
+
+- **3D map** with the difficult sections in four levels, from noticeable to extreme.
+- **Your sensitivity**: three presets, or each factor on its own (height of the drop, slope, ridges and so on).
+- **On foot**: see a section at eye level before being there.
+- **Alerts while hiking**: the phone vibrates before a section, even with the screen off.
+- **Offline**: save hikes at home, open them without network.
+- **Exports**: annotated GPX, picture of the map, PDF report.
+- **Private**: no account, advertising or tracking. Your file and position stay on the phone; map services
+  only receive the areas to load, which show roughly where the hike is.
+
+The app is in French and English. Terrain is precise in France (IGN), much coarser elsewhere: the app then says so.
+
+## Get started
+
+You need a phone with Android 8 or later.
+
+1. On the phone, download the `.apk` file of the [latest release](https://github.com/jacquesfize/HikeWithVertigo-mobile/releases/latest).
+2. Open it. If Android asks, allow your browser or file manager to install apps.
+3. In the app, touch **Try the example**, or **Choose a GPX file** to open your own hike.
+
+To update, install the newer `.apk` over the app: your saved hikes stay. The app does not look for updates itself.
+
+<details>
+<summary>Check the downloaded file (optional)</summary>
+
+Each release comes with a `.sha256` file. With both files in the same folder on a computer:
 
 ```sh
-git submodule update --init
+shasum -a 256 -c HikeWithVertigo-*.apk.sha256
 ```
 
-## Tools needed
+</details>
 
-Android Studio 2026.2 or later, with SDK Platform 37, Build-Tools, Platform-Tools, Emulator and
-Command-line Tools (Settings > Android SDK). Then, in `~/.zshrc`:
+To build the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-```sh
-export ANDROID_HOME="$HOME/Library/Android/sdk"
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin"
-```
+## Licence
 
-Docker is needed only to record the reference data again.
+The code is under the [MIT licence](LICENSE). What comes from others keeps its own:
 
-## Publishing a release
-
-Publishing a release on GitHub starts `.github/workflows/release.yml`: it runs the tests, builds the signed
-APK and attaches it to the release with its SHA-256.
-
-Once, create the key **outside the repository** and keep a copy of it and of its password in a safe place:
-without them, no update can be installed over the app any more.
-
-```sh
-keytool -genkeypair -v -storetype PKCS12 -keystore ~/hikewithvertigo.keystore -alias hikewithvertigo -keyalg RSA -keysize 4096 -validity 10000
-base64 -i ~/hikewithvertigo.keystore | pbcopy
-```
-
-`keytool` asks for a name and a town: they can be read in every APK, so a pseudonym will do.
-Then add these secrets on GitHub, in Settings > Secrets and variables > Actions:
-
-| Secret | Value |
+| What | Licence |
 |---|---|
-| `KEYSTORE_BASE64` | what `base64` copied |
-| `SIGNING_STORE_PASSWORD` | password of the key file |
-| `SIGNING_KEY_ALIAS` | `hikewithvertigo` |
-| `SIGNING_KEY_PASSWORD` | the same password (PKCS12 has only one) |
-
-For each release, raise `versionCode` and `versionName` in `app/build.gradle.kts`, then use `v` and the
-version name as the tag, such as `v0.1.0`. Any other tag is refused.
+| Libraries in the app: AndroidX, Jetpack Compose, Kotlin, OkHttp, Okio | Apache 2.0 |
+| [Public Suffix List](https://publicsuffix.org/), inside OkHttp | [MPL 2.0](https://mozilla.org/MPL/2.0/) |
+| Protocol Buffers, inside AndroidX DataStore | BSD 3-Clause |
+| [Overpass](https://github.com/RedHatOfficial/Overpass) font | [SIL OFL 1.1](app/src/main/assets/licences/overpass-OFL.txt) |
+| Example hike, and the OpenStreetMap data in `testdata/` | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors |
+| Terrain and maps, also in `testdata/` and the pictures above | © [IGN – Géoplateforme](https://geoservices.ign.fr/) |
