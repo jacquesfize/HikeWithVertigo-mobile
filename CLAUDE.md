@@ -39,6 +39,16 @@ Update this table and the rest of this file with each step.
 
 `JAVA_HOME` and `ANDROID_HOME` must be set, see `CONTRIBUTING.md`.
 
+## Raising the version
+
+Full steps in `CONTRIBUTING.md`, "Raise the version". In short:
+
+1. `app/build.gradle.kts`: `versionCode` + 1, and `versionName`.
+2. `News.kt`: a new `Release` on top (next `id`, day it comes out) for what hikers will notice since the last tag
+   (`git log <last tag>..HEAD`), with texts in French and English. Never change a published `id`.
+3. `./gradlew check assembleRelease`, then one commit `build: version X.Y.Z`.
+4. Stop there and ask: pushing and publishing the GitHub release `vX.Y.Z`, which builds the signed APK, need the user's go-ahead.
+
 ## Modules
 
 `:app` -> `:render`, `:data` -> `:core`. `:render` and `:data` do not know each other.
@@ -126,7 +136,6 @@ Texts: a new French strings file needs `tools:locale="fr"`. In a PDF, no `tnum` 
 
 - In steep bends of the walk, pieces of the coloured trail go under the rock: its straight pieces cut through the relief.
 - Memory is tight on small phones: 42 of 48 MB during a walk on API 26. Running out of it during the analysis gives an error.
-- `News.kt`: with each version that changes something for hikers, add a release on top, dated the day it comes out.
 
 ## Reference data
 

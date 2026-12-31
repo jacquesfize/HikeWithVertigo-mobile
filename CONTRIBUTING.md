@@ -90,5 +90,18 @@ Then add these secrets on GitHub, in Settings > Secrets and variables > Actions:
 | `SIGNING_KEY_ALIAS` | `hikewithvertigo` |
 | `SIGNING_KEY_PASSWORD` | the same password (PKCS12 has only one) |
 
-For each release, raise `versionCode` and `versionName` in `app/build.gradle.kts`, then use `v` and the
-version name as the tag, such as `v0.1.0`. Any other tag is refused.
+### Raise the version
+
+1. In `app/build.gradle.kts`, add 1 to `versionCode` and set `versionName`, such as `0.3.0`. Android refuses an
+   update whose `versionCode` is not higher.
+2. If something changes for hikers, add a `Release` at the top of the list in `News.kt`: the next `id`, the day it
+   comes out, and its texts in French and in English (`news_…` in `strings.xml`). The app shows it once after the update.
+   Never change the `id` of a published one.
+3. If screens changed, update both guides and their pictures.
+4. Run `./gradlew check assembleRelease`.
+5. Commit as `build: version 0.3.0` and push `main`.
+6. Publish a release on GitHub from `main`, with `v` and the version name as the tag, such as `v0.3.0`. Any other tag is refused.
+   Or: `gh release create v0.3.0 --target main --title v0.3.0 --generate-notes`.
+7. Wait for the workflow, about 5 minutes, then check that the release holds the `.apk` and its `.sha256`.
+
+Never reuse a published version: if something is wrong, publish a higher one.
