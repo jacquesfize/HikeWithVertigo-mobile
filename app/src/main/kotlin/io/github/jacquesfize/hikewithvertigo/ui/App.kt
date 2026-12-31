@@ -52,9 +52,10 @@ fun HikeApp(model: TrekViewModel, parts: AppParts) = AppTheme {
         }
         Announcement(state)
     }
-    if (menu) Menu({ levels = true }, model::showNews) { menu = false }
+    if (menu) Menu({ levels = true }, model::showNews, parts.slots.updateRows) { menu = false }
     // Above the menu, which opens them
     if (levels) LevelsDialog { levels = false }
+    parts.slots.updateDialog?.invoke()
     state.news?.let { NewsDialog(it, model::closeNews) }
 }
 

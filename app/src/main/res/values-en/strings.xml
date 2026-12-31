@@ -195,7 +195,7 @@
     <string name="brand_sources">Sources and limits</string>
     <string name="brand_sources_text">Terrain: IGN LiDAR HD and RGE ALTI in France, Terrain Tiles (Mapzen, AWS) elsewhere. Base maps: IGN and OpenStreetMap. Cables, ladders and bridges: OpenStreetMap contributors, ODbL licence.</string>
     <string name="brand_method">The thresholds rest partly on studies of visual height intolerance, partly on our own calibration. This is not medical advice.</string>
-    <string name="brand_privacy">Your file stays on this device. IGN, AWS and OpenStreetMap only receive the map areas to load, so the approximate location of the hike.</string>
+    <string name="brand_privacy">Your file stays on this device. IGN, AWS and OpenStreetMap only receive the map areas to load, so the approximate location of the hike. GitHub is asked about updates and learns nothing about your hikes.</string>
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_font">Overpass font, SIL OFL 1.1 licence.</string>

@@ -58,7 +58,7 @@ Full steps in `CONTRIBUTING.md`, "Raise the version". In short:
   invented trek for tests and previews. `Golden` (in `jvmTest`) reads the reference data.
 - `:data`: network, GPX reading, storage. Implements `HeightSource` and `OsmSource`.
 - `:render`: OpenGL ES 3 scenes. `Contracts.kt` is what `:app` sees; its `SceneSource` is implemented in `:app` over `:data`.
-- `:app`: Compose, `exports/` (GPX, picture, PDF), `position/` (GPS, alert service), offline hikes, walk screen.
+- `:app`: Compose, `exports/` (GPX, picture, PDF), `position/` (GPS, alert service), offline hikes, walk screen, `update/`.
 
 Using them together (`Services.kt` in `:app` joins the modules, `state/Contracts.kt` says what the screens need,
 `Slots` in `ui/Parts.kt` holds walk, exports, saved hikes and GPS):
@@ -102,7 +102,7 @@ Privacy:
 - Nothing may load while the camera stands where GPS following put it (`led` in `OverviewView`): requests would tell where
   the person walks. Any new view that follows them needs the same rule.
 - `Overview.capture()` leaves the position out: pictures are made to be shared.
-- Exported files go through a `FileProvider` limited to `cache/exports/`, and do not stay there.
+- Exported files go through a `FileProvider` limited to `cache/exports/` and `cache/updates/` (the APK of an update), and do not stay there.
 
 Offline hikes (`SavedHikes`, `HikeSaver` in `:data`):
 - Every area a view may load belongs in `core/Areas.kt` (`allAreas`), or saving misses it. Only `stretchArea`, for walking
@@ -132,6 +132,12 @@ Trees and rocks (`Cover.kt` in `:core`, `CoverTiles.kt` in `:data`, `PlantModels
 - Terrain is drawn by parts (`MeshPart`), only those the camera sees: at eye level this is what keeps the walk smooth.
 - Equipment models of the overview grow with the distance (`StandingModel`). Their depth is wiped once drawn, so that the trail passes over them.
 - A 3D view over another needs `setZOrderMediaOverlay`.
+
+Updates (`update/` in `:app`):
+- Release build only: debug and trial have another id and key. To try it, build a signed release with a lower `versionName`.
+- It reads the last GitHub release: tag `vX.Y.Z`, an `.apk` asset and the SHA-256 GitHub gives for it. Keep these in `release.yml`.
+- Never while a hike is under way: installing ends the app and its alerts.
+- For F-Droid, a flavour must leave out `Updates` and `REQUEST_INSTALL_PACKAGES`.
 
 Screens:
 - Never trust the speed of a drag on something that moves with the finger, like the sheet: see `Pull` in `Sheet.kt`.

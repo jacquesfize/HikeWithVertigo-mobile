@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string name="update_check">Rechercher une mise à jour</string>
+    <string name="update_daily">Vérifier chaque jour</string>
+    <string name="update_title">Mise à jour</string>
+    <string name="update_checking">Recherche d’une nouvelle version…</string>
+    <string name="update_none">Vous avez la dernière version.</string>
+    <string name="update_available">La version %1$s est disponible.</string>
+    <string name="update_keeps">Vos randonnées enregistrées sont conservées. Android vous demandera de confirmer et, la première fois, d’autoriser l’application à en installer d’autres.</string>
+    <string name="update_hiking">Une rando est en cours. Terminez-la d’abord\u00a0: l’installation ferme l’application et arrête les alertes.</string>
+    <string name="update_start">Mettre à jour</string>
+    <string name="update_later">Plus tard</string>
+    <string name="update_downloading">Téléchargement de la version %1$s…</string>
+    <string name="update_ready">La version %1$s est prête à être installée.</string>
+    <string name="update_install">Installer</string>
+    <string name="update_check_failed">La recherche a échoué. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="update_failed">La mise à jour a échoué. Vérifiez votre connexion, puis réessayez.</string>
+</resources>

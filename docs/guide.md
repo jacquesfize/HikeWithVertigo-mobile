@@ -107,7 +107,16 @@ tout le parcours ; pensez-y avant de les partager. Votre position n'y figure jam
 <img src="images/fr/exports.webp" width="240" alt="Les trois exports, en bas des détails">
 </p>
 
+## Mettre à jour
+
+L'application cherche une nouvelle version une fois par jour au plus, quand vous l'ouvrez, et vous la propose. Touchez
+**Mettre à jour**, puis confirmez. La première fois, Android demande aussi d'autoriser l'application à en installer d'autres.
+Vos randonnées enregistrées sont conservées.
+
+Dans le menu, **Rechercher une mise à jour** le fait tout de suite, et **Vérifier chaque jour** se désactive.
+
 ## Vie privée
 
 Votre fichier et votre position restent sur le téléphone. Les services de carte ne reçoivent que
-le secteur approximatif de la randonnée et les zones de carte que vous affichez. L'application n'a ni compte, ni publicité, ni mesure d'audience.
+le secteur approximatif de la randonnée et les zones de carte que vous affichez. GitHub, interrogé pour les
+mises à jour, n'apprend rien de vos randonnées. L'application n'a ni compte, ni publicité, ni mesure d'audience.

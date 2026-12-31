@@ -205,7 +205,7 @@
     <string name="brand_sources">Sources et limites</string>
     <string name="brand_sources_text">Relief\u00a0: IGN LiDAR HD et RGE ALTI en France, Terrain Tiles (Mapzen, AWS) ailleurs. Fonds de carte\u00a0: IGN et OpenStreetMap. Câbles, échelles et ponts\u00a0: contributeurs d’OpenStreetMap, licence ODbL.</string>
     <string name="brand_method">Les seuils s’appuient en partie sur des études du vertige visuel, en partie sur nos propres réglages. Ce n’est pas un avis médical.</string>
-    <string name="brand_privacy">Votre fichier reste sur cet appareil. L’IGN, AWS et OpenStreetMap reçoivent seulement les zones de carte à charger, donc le secteur approximatif du parcours.</string>
+    <string name="brand_privacy">Votre fichier reste sur cet appareil. L’IGN, AWS et OpenStreetMap reçoivent seulement les zones de carte à charger, donc le secteur approximatif du parcours. GitHub est interrogé pour les mises à jour, sans rien apprendre de vos randonnées.</string>
     <string name="about_title">À propos</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_font">Police Overpass, licence SIL OFL 1.1.</string>

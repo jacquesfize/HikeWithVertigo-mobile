@@ -60,7 +60,7 @@ You need a phone with Android 8 or later.
 2. Open it. If Android asks, allow your browser or file manager to install apps.
 3. In the app, touch **Try the example**, or **Choose a GPX file** to open your own hike.
 
-To update, install the newer `.apk` over the app: your saved hikes stay. The app does not look for updates itself.
+After version 0.3.0, the app looks for updates itself and offers to install them. Up to 0.3.0, install the newer `.apk` over the app. Your saved hikes stay either way.
 
 <details>
 <summary>Check the downloaded file (optional)</summary>
