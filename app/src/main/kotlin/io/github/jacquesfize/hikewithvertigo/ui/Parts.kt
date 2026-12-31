@@ -47,6 +47,8 @@ class Slots(
      * of the sheet, and whether it must show the credits of the map itself.
      */
     val overMap: (@Composable BoxScope.(PaddingValues, Boolean) -> Unit)? = null,
+    /** Walk view: whether it is open. The details of the hike then leave it the room. */
+    val walking: (@Composable () -> Boolean)? = null,
 )
 
 /** Where the person is, for the open trek. [place] is null away from the trail. */

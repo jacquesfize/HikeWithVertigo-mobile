@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -40,17 +41,43 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import io.github.jacquesfize.hikewithvertigo.R
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 
 /** Way that shows what the finger wants, dp. A single short swipe must do: the rest of the way is made by the sheet. */
 private const val ENOUGH = 12f
+
+/** What stays of a hidden sheet, to bring it back. */
+private val Strip = 32.dp
+
+/** Where the sheet can rest: only a strip of it, its header, or all of it. */
+internal enum class Stop(val position: Float) { HIDDEN(-1f), FOLDED(0f), OPEN(1f) }
+
+/** The next stop the way the finger went; [from] when it did not say. */
+internal fun stopAfter(position: Float, opens: Boolean?, from: Stop): Stop {
+    val target = when (opens) {
+        null -> return from
+        true -> ceil(position)
+        false -> floor(position)
+    }
+    return Stop.entries.first { it.position == target }
+}
 
 /**
  * Where the finger was last heading, whatever the speed: that one is measured against the sheet, which moves
@@ -78,49 +105,59 @@ internal class Pull(private val enough: Float) {
 }
 
 @Stable
-internal class SheetState(expanded: Boolean, private val density: Float) {
-    var expanded by mutableStateOf(expanded)
+internal class SheetState(stop: Stop, private val density: Float) {
+    /** Where it rests, or is going. */
+    var stop by mutableStateOf(stop)
         private set
-    /** 0 folded, 1 open. */
-    var position by mutableFloatStateOf(if (expanded) 1f else 0f)
+    /** See [Stop]. */
+    var position by mutableFloatStateOf(stop.position)
         private set
-    /** Distance between the two, pixels. */
+    /** From folded to open, pixels. */
     var travel by mutableFloatStateOf(1f)
+    /** From hidden to folded, pixels. */
+    var hiding by mutableFloatStateOf(1f)
+    /** From open down to where it stands, pixels. */
+    val offset: Float get() = if (position >= 0) (1 - position) * travel else travel - position * hiding
     private var pull = Pull(ENOUGH * density)
     private var moving: Job? = null
 
-    suspend fun move(open: Boolean): Unit = coroutineScope {
-        expanded = open
+    suspend fun move(to: Stop): Unit = coroutineScope {
+        stop = to
         pull = Pull(ENOUGH * density)
         moving?.cancel()
-        moving = launch { animate(position, if (open) 1f else 0f) { value, _ -> position = value } }
+        moving = launch { animate(position, to.position) { value, _ -> position = value } }
     }
     /** At once, and not in a coroutine: a late one would stop the move that follows the finger. */
     fun drag(dy: Float) {
         moving?.cancel()
         pull.add(dy)
-        position = (position - dy / travel).coerceIn(0f, 1f)
+        // One stop at most for each swipe: a long one that folds the sheet must not hide it too
+        val next = position - dy / if (position > 0 || position == 0f && dy < 0) travel else hiding
+        position = next.coerceIn(max(-1f, stop.position - 1), min(1f, stop.position + 1))
     }
-    suspend fun settle() = move(pull.opens ?: expanded)
+    suspend fun settle() = move(stopAfter(position, pull.opens, stop))
+    /** What a tap does. */
+    suspend fun toggle() = move(if (stop == Stop.FOLDED) Stop.OPEN else Stop.FOLDED)
 
     companion object {
-        fun saver(density: Float) = Saver<SheetState, Boolean>({ it.expanded }, { SheetState(it, density) })
+        fun saver(density: Float) = Saver<SheetState, Int>({ it.stop.ordinal }, { SheetState(Stop.entries[it], density) })
     }
 }
 
 @Composable
 internal fun rememberSheetState(): SheetState {
     val density = LocalDensity.current.density
-    return rememberSaveable(saver = SheetState.saver(density)) { SheetState(false, density) }
+    return rememberSaveable(saver = SheetState.saver(density)) { SheetState(Stop.FOLDED, density) }
 }
 
 /**
- * Panel that slides over the map. Folded, it shows [header] only. [above] stands on its edge and moves with it.
- * [onFolded] gives the height covered when folded, pixels, [bottomInset] included.
+ * Panel that slides over the map. Folded, it shows [header] only, and hidden, only a strip. [above] stands on its
+ * edge and moves with it. [onCovered] gives the height it takes from the map, pixels, [bottomInset] included: as when
+ * folded if it is open.
  */
 @Composable
 internal fun Sheet(
-    state: SheetState, scroll: ScrollState, bottomInset: Dp, onFolded: (Int) -> Unit, modifier: Modifier = Modifier,
+    state: SheetState, scroll: ScrollState, bottomInset: Dp, onCovered: (Int) -> Unit, modifier: Modifier = Modifier,
     above: @Composable () -> Unit, header: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -143,7 +180,7 @@ internal fun Sheet(
                 val at = state.position
                 if (at <= 0f || at >= 1f) {
                     // Pulled all the way by hand: it stands there now
-                    state.move(at >= 1f)
+                    state.move(if (at >= 1f) Stop.OPEN else Stop.FOLDED)
                     return Velocity.Zero
                 }
                 state.settle()
@@ -154,25 +191,36 @@ internal fun Sheet(
     val shape = RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp)
     Box(modifier.fillMaxSize().onSizeChanged { height = it.height }) {
         val folded = aboveHeight + headerHeight + with(LocalDensity.current) { bottomInset.roundToPx() }
-        androidx.compose.runtime.SideEffect {
+        val strip = with(LocalDensity.current) { Strip.toPx() }
+        SideEffect {
             state.travel = max(1f, (height - folded).toFloat())
-            if (headerHeight > 0) onFolded(folded)
+            state.hiding = max(1f, headerHeight - strip)
+            if (headerHeight > 0) onCovered(if (state.stop == Stop.HIDDEN) folded - state.hiding.toInt() else folded)
         }
-        Column(Modifier.fillMaxSize().offset { IntOffset(0, ((1 - state.position) * state.travel).toInt()) }) {
+        Column(Modifier.fillMaxSize().offset { IntOffset(0, state.offset.toInt()) }) {
             Box(Modifier.align(Alignment.End).onSizeChanged { aboveHeight = it.height }) { above() }
             Column(Modifier.weight(1f).fillMaxWidth().clip(shape).background(Palette.Panel).border(1.dp, Palette.Line, shape).nestedScroll(nested)) {
                 Column(
                     Modifier.fillMaxWidth().onSizeChanged { headerHeight = it.height }
                         .draggable(drag, Orientation.Vertical, onDragStopped = { state.settle() })
                         // For screen readers the button of the header does the same
-                        .pointerInput(state) { detectTapGestures { scope.launch { state.move(!state.expanded) } } },
+                        .pointerInput(state) { detectTapGestures { scope.launch { state.toggle() } } },
                 ) {
-                    Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp).size(36.dp, 4.dp).background(Palette.Line, Corners))
-                    header()
+                    val hidden = state.stop == Stop.HIDDEN
+                    val label = stringResource(if (hidden) R.string.sheet_show else R.string.sheet_hide)
+                    Box(
+                        Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp).size(36.dp, 4.dp).background(Palette.Line, Corners).semantics {
+                            role = Role.Button
+                            contentDescription = label
+                            onClick { scope.launch { state.move(if (hidden) Stop.FOLDED else Stop.HIDDEN) }; true }
+                        },
+                    )
+                    // Its top would show in the strip
+                    Box(Modifier.graphicsLayer { alpha = (1 + state.position).coerceIn(0f, 1f) }) { header() }
                 }
                 // Hidden when folded, or its first line would show behind the navigation bar. Never scrolls under that bar.
                 Column(
-                    Modifier.weight(1f).padding(bottom = bottomInset).graphicsLayer { alpha = (state.position * 6).coerceAtMost(1f) }
+                    Modifier.weight(1f).padding(bottom = bottomInset).graphicsLayer { alpha = (state.position * 6).coerceIn(0f, 1f) }
                         .verticalScroll(scroll),
                     content = content,
                 )

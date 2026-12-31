@@ -109,6 +109,8 @@
     <string name="detail_title">Le détail du parcours</string>
     <string name="detail_show">Afficher le détail du parcours</string>
     <string name="detail_hide">Masquer le détail du parcours</string>
+    <string name="sheet_show">Afficher le bloc de détails</string>
+    <string name="sheet_hide">Masquer le bloc de détails</string>
     <string name="detail_profile">Profil altimétrique, %1$s, de %2$s à %3$s</string>
     <string name="detail_from_to">km %1$s à %2$s</string>
     <string name="detail_none_title">Aucun passage difficile détecté</string>

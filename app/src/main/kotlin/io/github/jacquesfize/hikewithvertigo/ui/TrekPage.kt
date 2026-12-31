@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -60,23 +61,29 @@ internal fun TrekPage(
     // Another hike is read from its beginning
     val scroll = rememberSaveable(trek, saver = ScrollState.Saver) { ScrollState(0) }
     val scope = rememberCoroutineScope()
-    var folded by remember { mutableIntStateOf(0) }
-    val beside = maxWidth >= 600.dp && !fullscreen
-    val sheeted = maxWidth < 600.dp && !fullscreen
+    var covering by remember { mutableIntStateOf(0) }
+    // The walk takes the whole screen: nothing in the details helps there
+    val bare = fullscreen || parts.slots.walking?.invoke() == true
+    val beside = maxWidth >= 600.dp && !bare
+    val sheeted = maxWidth < 600.dp && !bare
     val pane = if (beside) (maxWidth * 0.36f).coerceIn(300.dp, 400.dp) else 0.dp
 
     // Tried from the last one to the first
     BackHandler(state.selected != null) { model.unselect() }
     BackHandler(fullscreen) { model.setFullscreen(false) }
-    BackHandler(sheeted && sheet.expanded) { scope.launch { sheet.move(false) } }
+    BackHandler(sheeted && sheet.stop == Stop.OPEN) { scope.launch { sheet.move(Stop.FOLDED) } }
     if (fullscreen) HideSystemBars()
+    // Progress and errors are told in the sheet
+    LaunchedEffect(state.loading != null, state.error) {
+        if ((state.loading != null || state.error != null) && sheet.stop == Stop.HIDDEN) sheet.move(Stop.FOLDED)
+    }
 
     val direction = LocalLayoutDirection.current
     val safe = WindowInsets.safeDrawing.asPaddingValues()
     val start = safe.calculateStartPadding(direction)
     val end = safe.calculateEndPadding(direction)
     val bottom = safe.calculateBottomPadding()
-    val covered = if (sheeted && folded > 0) with(LocalDensity.current) { folded.toDp() } else bottom
+    val covered = if (sheeted && covering > 0) with(LocalDensity.current) { covering.toDp() } else bottom
 
     // Always the first child, whatever stands around it: the 3D scene is long to build again
     MapArea(
@@ -85,7 +92,7 @@ internal fun TrekPage(
     )
 
     // A place shown on the map must not stay hidden by the sheet
-    val showMap: () -> Unit = { scope.launch { sheet.move(false) } }
+    val showMap: () -> Unit = { scope.launch { sheet.move(Stop.FOLDED) } }
     val detail = @Composable {
         Detail(
             // The section shown at opening was not chosen by the person: scrolling to it would hide the figures of the hike
@@ -94,12 +101,12 @@ internal fun TrekPage(
         )
     }
     if (sheeted) Sheet(
-        sheet, scroll, bottom, { folded = it }, Modifier.padding(top = safe.calculateTopPadding(), start = start, end = end),
+        sheet, scroll, bottom, { covering = it }, Modifier.padding(top = safe.calculateTopPadding(), start = start, end = end),
         above = { Credits(state.layer, trek.analysis.terrain) },
         header = {
             RouteSummary(state, trek, model::retry, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
-                val label = stringResource(if (sheet.expanded) R.string.detail_hide else R.string.detail_show)
-                RoundButton(if (sheet.expanded) AppIcon.DOWN else AppIcon.UP, label, { scope.launch { sheet.move(!sheet.expanded) } }, Modifier.offset(x = 8.dp))
+                val label = stringResource(if (sheet.stop == Stop.OPEN) R.string.detail_hide else R.string.detail_show)
+                RoundButton(if (sheet.stop == Stop.OPEN) AppIcon.DOWN else AppIcon.UP, label, { scope.launch { sheet.toggle() } }, Modifier.offset(x = 8.dp))
             }
         },
     ) { detail() }

@@ -101,6 +101,8 @@
     <string name="detail_title">The route in detail</string>
     <string name="detail_show">Show the route in detail</string>
     <string name="detail_hide">Hide the route in detail</string>
+    <string name="sheet_show">Show the details panel</string>
+    <string name="sheet_hide">Hide the details panel</string>
     <string name="detail_profile">Elevation profile, %1$s, from %2$s to %3$s</string>
     <string name="detail_from_to">km %1$s to %2$s</string>
     <string name="detail_none_title">No difficult section detected</string>

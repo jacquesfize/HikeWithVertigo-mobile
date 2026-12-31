@@ -80,6 +80,11 @@ private val TipGap = 18.dp
 fun walkSlots(view: (Context) -> View) = Slots(
     walkButton = { WalkButton(it) },
     overMap = { safe, ownCredits -> WalkLayer(view, safe, ownCredits) },
+    walking = {
+        val state by trekModel().state.collectAsStateWithLifecycle()
+        val walk = walkModel()
+        walk.phase == Phase.OPEN && state.loading == null && walk.isFor(state.trek, state.selected)
+    },
 )
 
 /** The one made by the activity: the places on the map are not given the state of the app. */
