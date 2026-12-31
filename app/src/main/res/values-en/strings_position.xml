@@ -30,7 +30,7 @@
     <string name="hike_caution_text">The analysis does not see everything, and GPS can be wrong or get lost, especially near cliffs and in forests. Trust what you see first.</string>
     <string name="hike_vibrations">Three long vibrations announce a section. Two short ones mean that GPS is lost or that you left the route.</string>
     <string name="hike_alive">Alerts last as long as the notification of the hike stays there. They use battery: remember to stop them at the end.</string>
-    <string name="hike_privacy">Your position stays on this phone. It is neither saved nor sent.</string>
+    <string name="hike_privacy">Your position is neither saved nor sent. Map services only receive the area of the route and the areas you display yourself, by moving the map or choosing a section.</string>
     <string name="hike_no_notifications">Notifications are refused. The phone will vibrate, but nothing will say why, nor whether alerts still work.</string>
     <string name="hike_saver_title">The battery saver may turn GPS off</string>
     <string name="hike_saver_text">With the screen off, alerts may no longer come. Turn the battery saver off during the hike.</string>

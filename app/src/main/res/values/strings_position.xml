@@ -31,7 +31,7 @@
     <string name="hike_caution_text">L’analyse ne voit pas tout, et le GPS peut se tromper ou se perdre, surtout près des falaises et en forêt. Fiez-vous d’abord à ce que vous voyez.</string>
     <string name="hike_vibrations">Trois vibrations longues annoncent un passage. Deux courtes signalent un GPS perdu ou une sortie du parcours.</string>
     <string name="hike_alive">Les alertes durent tant que la notification de la rando reste affichée. Elles consomment de la batterie\u00a0: pensez à les arrêter à la fin.</string>
-    <string name="hike_privacy">Votre position reste sur ce téléphone. Elle n’est ni enregistrée ni envoyée.</string>
+    <string name="hike_privacy">Votre position n’est ni enregistrée ni envoyée. Les services de carte ne reçoivent que le secteur du parcours et les zones que vous affichez vous-même, en déplaçant la carte ou en choisissant un passage.</string>
     <string name="hike_no_notifications">Les notifications sont refusées. Le téléphone vibrera, mais rien ne dira pourquoi ni si les alertes fonctionnent encore.</string>
     <string name="hike_saver_title">L’économiseur de batterie peut couper le GPS</string>
     <string name="hike_saver_text">Écran éteint, les alertes risquent de ne plus venir. Désactivez l’économiseur pendant la rando.</string>

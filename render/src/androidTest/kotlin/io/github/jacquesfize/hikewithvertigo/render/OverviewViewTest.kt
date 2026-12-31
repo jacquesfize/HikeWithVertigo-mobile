@@ -211,6 +211,63 @@ class OverviewViewTest {
         assertDrawn()
     }
 
+    private fun requests() = main { activity.source.terrains to activity.source.maps }
+
+    @Test fun followingAsksForNothing() {
+        val before = requests()
+        for (x in -900..900 step 300) {
+            main { map.setHere(Here(x.toDouble(), 0.0, 15.0), follow = true) }
+            rest()
+        }
+        assertTrue("close to the person", main { map.camera.distance } < 700)
+        assertEquals(before, requests())
+        main { map.setInsets(100, 300, 50) }
+        rest()
+        assertEquals("new insets", before, requests())
+        main { map.setLayer(MapLayer.PHOTO) }
+        rest()
+        val other = before.copy(second = before.second + 1)
+        assertEquals("only the whole map of the other layer", other, requests())
+        main { map.setHere(null, follow = false) }
+        rest()
+        assertEquals("the camera still stands where the person was", other, requests())
+        assertTrue(!main { map.sharp })
+        fingers(300f to 500f)
+        until("sharp square after moving the map") { map.sharp }
+        assertEquals(other.first + 1 to other.second + 1, requests())
+    }
+
+    @Test fun followingBeforeTheTerrainIsReadyOnlyLoadsTheWholeTrail() {
+        val before = requests()
+        main {
+            activity.events.clear()
+            map.setTrek(null, null)
+            map.setTrek(activity.fixture.first, activity.fixture.second)
+            map.setHere(Here(500.0, 0.0, 15.0), follow = true)
+        }
+        rest()
+        assertTrue("centred", main { hypot(map.camera.target.x - 500, map.camera.target.z) } < 5)
+        assertEquals(before.first + 1 to before.second + 1, requests())
+    }
+
+    @Test fun followingDropsTheSquareOnItsWay() {
+        val before = requests()
+        activity.source.wait = 3000
+        main { map.select(activity.fixture.second.sections[0]) }
+        until("square asked for") { activity.source.terrains > before.first }
+        val asked = requests()
+        main { map.setHere(Here(500.0, 0.0, 15.0), follow = true) }
+        Thread.sleep(5000)
+        assertTrue(!main { map.sharp })
+        assertEquals(asked, requests())
+        // Leaving the person for a section loads the section, and nothing on the way
+        activity.source.wait = 100
+        main { map.select(null); map.select(activity.fixture.second.sections[0]) }
+        until("sharp square of the section") { map.sharp }
+        rest()
+        assertEquals(asked.first + 1 to asked.second + 1, requests())
+    }
+
     @Test fun aNewHikeMayOpenWhileASectionIsShown() {
         main { map.select(activity.fixture.second.sections[0]) }
         rest()

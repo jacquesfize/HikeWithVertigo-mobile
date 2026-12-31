@@ -78,6 +78,11 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     private var hereAt: Vec3? = null
     private var ring: RingLayer? = null
     private var following = false
+    /**
+     * The camera stands where following put it, also after following has ended, until the person or a chosen place
+     * moves it. Nothing may load around it: the map services would learn where the person walks.
+     */
+    private var led = false
     /** The map already came closer to the person. */
     private var near = false
     private var insetTop = 0
@@ -103,13 +108,15 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     private val detail = Detail(scope, source, density, { orbit.camera }, ::detailBase, ::showPatch)
     private val gestures = Gestures(context, density, orbit, ::onTap) {
         endFollow()
+        led = false
         redraw()
     }
 
     private val scene = object : Scene {
         override fun onFrame(dt: Double): Boolean {
             val moving = orbit.update(dt)
-            detail.schedule()
+            // On the way from the person to another place, a slow frame must not pass for a rest
+            if (moving || following || led) detail.pause() else detail.schedule()
             altitudes.update()
             reportSpots()
             return moving
@@ -152,6 +159,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         hovered = null
         here = null
         endFollow()
+        led = false
         placed = false
         redraw()
         load()
@@ -195,6 +203,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         val b = to.coerceIn(a, t.points.size - 1)
         visiting = true
         endFollow()
+        led = false
         // Kept from the current view, so that the person does not lose their bearings
         val c = orbit.camera
         val side = Direction(c.position.x - c.target.x, c.target.z - c.position.z)
@@ -210,6 +219,8 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
 
     override fun setHere(here: Here?, follow: Boolean) {
         if (!follow || !following) near = false
+        // A square on its way would be laid, or asked for, while the person walks
+        if (follow && !following) detail.cancel()
         following = follow
         this.here = here
         placeHere()
@@ -324,6 +335,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         if (middle && near) return
         val offset = (camera.position - camera.target) * if (near) 1.0 else min(1.0, FOLLOW_FROM / camera.distance)
         near = true
+        led = true
         visiting = true
         orbit.show({ View(at, at + offset) }, smooth = true)
     }
@@ -361,7 +373,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
 
     private fun detailBase(): DetailBase? {
         val trek = trek ?: return null
-        if (base == null || mapResolution.isInfinite()) return null
+        if (base == null || mapResolution.isInfinite() || following || led) return null
         return DetailBase(ground, trek.origin, layer, mapResolution, patch?.area?.bounds, selected?.let { sectionArea(trek, it) })
     }
 
@@ -419,6 +431,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         if (trail == null) return
         val section = usable(selected)
         visiting = false
+        led = false
         orbit.show(if (section != null) ({ sectionView(section) }) else ::wholeTrail, smooth)
     }
 
