@@ -176,6 +176,12 @@
     <string name="news_walk_text">The green button of a section chosen on the map shows it at eye level. You can walk along it and look around.</string>
     <string name="news_exports_title">To print or share</string>
     <string name="news_exports_text">An annotated track, a picture of the map or a PDF report can be made at the bottom of the route details.</string>
+    <string name="news_guide_title">A user guide</string>
+    <string name="news_guide_text">It explains each screen, with pictures. It opens from the menu and needs a network.</string>
+    <string name="news_buttons_title">Buttons on the map</string>
+    <string name="news_buttons_text">Zoom, turn north up, switch between 3D and 2D, and choose the base map.</string>
+    <string name="news_equipment_title">Equipment in 3D</string>
+    <string name="news_equipment_text">Bridges, ladders and cables known to OpenStreetMap are drawn on the path. Others may exist.</string>
 
     <string name="menu_open">Menu</string>
     <string name="menu_close">Close the menu</string>

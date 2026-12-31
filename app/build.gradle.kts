@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.jacquesfize.hikewithvertigo"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Given by the environment, on GitHub or by hand: the key and its passwords never enter the repository.

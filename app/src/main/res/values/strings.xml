@@ -186,6 +186,12 @@
     <string name="news_walk_text">Le bouton vert d’un passage choisi sur la carte le montre à hauteur des yeux. Vous pouvez y avancer et regarder autour de vous.</string>
     <string name="news_exports_title">À imprimer ou à partager</string>
     <string name="news_exports_text">La trace annotée, une image de la carte ou un rapport PDF se créent en bas du détail du parcours.</string>
+    <string name="news_guide_title">Un guide d’utilisation</string>
+    <string name="news_guide_text">Il explique chaque écran, images à l’appui. Il s’ouvre depuis le menu et demande du réseau.</string>
+    <string name="news_buttons_title">Des boutons sur la carte</string>
+    <string name="news_buttons_text">Zoomez, remettez le nord en haut, passez de la 3D à la 2D et choisissez le fond de carte.</string>
+    <string name="news_equipment_title">Les équipements en 3D</string>
+    <string name="news_equipment_text">Les ponts, échelles et câbles connus d’OpenStreetMap sont dessinés sur le sentier. D’autres peuvent exister.</string>
 
     <string name="menu_open">Menu</string>
     <string name="menu_close">Fermer le menu</string>

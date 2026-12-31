@@ -126,7 +126,7 @@ Texts: a new French strings file needs `tools:locale="fr"`. In a PDF, no `tnum` 
 
 - In steep bends of the walk, pieces of the coloured trail go under the rock: its straight pieces cut through the relief.
 - Memory is tight on small phones: 42 of 48 MB during a walk on API 26. Running out of it during the analysis gives an error.
-- `News.kt`: nothing is published yet, so everything stands in release 1. Set its date when it comes out.
+- `News.kt`: with each version that changes something for hikers, add a release on top, dated the day it comes out.
 
 ## Reference data
 
