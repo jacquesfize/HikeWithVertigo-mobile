@@ -105,7 +105,14 @@ the whole route; think about it before sharing them. Your position is never in t
 <img src="../images/en/exports.webp" width="240" alt="The three exports, at the bottom of the details">
 </p>
 
+## Update
+
+The app looks for a new version once a day at most, when you open it, and offers it to you. Touch **Update**, then
+confirm. The first time, Android also asks you to let the app install others. Your saved hikes stay.
+
+In the menu, **Check for updates** does it at once, and **Check every day** can be turned off.
+
 ## Privacy
 
 Your file and your position stay on the phone. Map services only receive the approximate area of the
-hike and the map areas you display. The app has no account, advertising or audience tracking.
+hike and the map areas you display. GitHub, asked about updates, learns nothing about your hikes. The app has no account, advertising or audience tracking.

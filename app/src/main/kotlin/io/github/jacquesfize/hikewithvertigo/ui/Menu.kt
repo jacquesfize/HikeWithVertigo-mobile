@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,7 +58,7 @@ import io.github.jacquesfize.hikewithvertigo.R
 
 /** What is read or set once in a while, in a drawer on the right: language, guide, levels, news, sources and limits. */
 @Composable
-internal fun Menu(onLevels: () -> Unit, onNews: () -> Unit, onClose: () -> Unit) = Dialog(
+internal fun Menu(onLevels: () -> Unit, onNews: () -> Unit, updates: (@Composable () -> Unit)?, onClose: () -> Unit) = Dialog(
     onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
 ) {
     DarkSystemBarIcons()
@@ -84,6 +85,7 @@ internal fun Menu(onLevels: () -> Unit, onNews: () -> Unit, onClose: () -> Unit)
             GuideRow()
             LinkRow(stringResource(R.string.levels_title), onLevels)
             LinkRow(stringResource(R.string.news_title), onNews)
+            updates?.invoke()
             Block(stringResource(R.string.brand_sources)) {
                 Paragraph(stringResource(R.string.brand_sources_text))
                 Paragraph(stringResource(R.string.brand_method))
@@ -126,7 +128,7 @@ private fun GuideRow() {
 }
 
 @Composable
-private fun LinkRow(text: String, onClick: () -> Unit) {
+internal fun LinkRow(text: String, onClick: () -> Unit) {
     Separator()
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp),
@@ -134,6 +136,18 @@ private fun LinkRow(text: String, onClick: () -> Unit) {
     ) {
         Text(text, Modifier.weight(1f), fontWeight = FontWeight.Bold)
         AppIcon(AppIcon.NEXT)
+    }
+}
+
+@Composable
+internal fun SwitchRow(text: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Separator()
+    Row(
+        Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 60.dp),
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        Text(text, Modifier.weight(1f), fontWeight = FontWeight.Bold)
+        AppSwitch(on)
     }
 }
 

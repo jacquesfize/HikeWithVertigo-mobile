@@ -38,7 +38,13 @@ import io.github.jacquesfize.hikewithvertigo.ui.AppParts
 import io.github.jacquesfize.hikewithvertigo.ui.OfflinePart
 import io.github.jacquesfize.hikewithvertigo.ui.Slots
 import io.github.jacquesfize.hikewithvertigo.ui.walkSlots
+import io.github.jacquesfize.hikewithvertigo.update.GitHubReleases
+import io.github.jacquesfize.hikewithvertigo.update.UpdateDialog
+import io.github.jacquesfize.hikewithvertigo.update.UpdateRows
+import io.github.jacquesfize.hikewithvertigo.update.Updates
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -77,10 +83,19 @@ class Services(context: HikeApplication) {
     private val exports = Exports()
     private val position = Position(context, context.hikes, StoredTexts(context))
     private val walk = walkSlots { WalkView(it, scene) }
+    /**
+     * Null for the debug and trial apps, which have another id and key: the published APK would come beside them.
+     * A build for F-Droid must do without it too, and without REQUEST_INSTALL_PACKAGES: F-Droid updates its apps itself.
+     */
+    private val updates = if (BuildConfig.BUILD_TYPE != "release") null else Updates(
+        GitHubReleases(http), StoredTexts(context), File(context.cacheDir, "updates"), BuildConfig.VERSION_NAME,
+        { context.hikes.current.value != null }, context::isOffline, CoroutineScope(SupervisorJob() + Dispatchers.Main),
+    )
     private val slots = Slots(
         savedHikes = { OfflinePart(offline) }, exports = { exports.Buttons(it) }, position = { PositionButton(position) },
         positionBar = { trek, scored -> PositionBar(position, trek, scored) }, hike = { HikeButton(position) }, here = position,
         walkButton = walk.walkButton, overMap = walk.overMap, walking = walk.walking,
+        updateRows = updates?.let { { UpdateRows(it) } }, updateDialog = updates?.let { { UpdateDialog(it, context.hikes.current) } },
     )
 
     val parts = AppParts(loader, ::scoreTrek, ::explainPoint, { OverviewView(it, scene).also(exports::follow) }, slots)

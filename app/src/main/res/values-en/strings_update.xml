@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_check">Check for updates</string>
+    <string name="update_daily">Check every day</string>
+    <string name="update_title">Update</string>
+    <string name="update_checking">Looking for a new version…</string>
+    <string name="update_none">You have the latest version.</string>
+    <string name="update_available">Version %1$s is available.</string>
+    <string name="update_keeps">Your saved hikes stay. Android will ask you to confirm and, the first time, to let this app install others.</string>
+    <string name="update_hiking">A hike is under way. End it first: installing closes the app and stops the alerts.</string>
+    <string name="update_start">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading version %1$s…</string>
+    <string name="update_ready">Version %1$s is ready to install.</string>
+    <string name="update_install">Install</string>
+    <string name="update_check_failed">Could not look for updates. Check your connection, then try again.</string>
+    <string name="update_failed">The update failed. Check your connection, then try again.</string>
+</resources>

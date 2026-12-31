@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- To say that a hike cannot be saved without network, and not to try in vain -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- To open Android's installer on a newer version, which the person must confirm -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <!-- Asked for only when the person wants to see their position. Never in the background: a hike runs in a visible service -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -55,7 +57,7 @@
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
-        <!-- Lends one exported file at a time to the app chosen in the share sheet -->
+        <!-- Lends one file at a time: an export to the app chosen in the share sheet, a new version to Android's installer -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.exports"

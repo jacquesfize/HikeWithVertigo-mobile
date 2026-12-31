@@ -205,15 +205,18 @@ private fun LayerSwitch(icon: AppIcon, name: String, shown: Boolean, onShown: (B
         Text(name, style = Type.Small, fontWeight = FontWeight.SemiBold)
         if (help != null) Text(help, color = Palette.InkSoft, style = Type.Tiny)
     }
-    // The row says its state to screen readers
-    Switch(
-        shown, null,
-        colors = SwitchDefaults.colors(
-            checkedTrackColor = Palette.PrimaryDark, uncheckedTrackColor = Palette.Panel,
-            uncheckedThumbColor = Palette.InkSoft, uncheckedBorderColor = Palette.InkSoft,
-        ),
-    )
+    AppSwitch(shown)
 }
+
+/** Only shows its state: the row around it is what one touches, and what screen readers read. */
+@Composable
+internal fun AppSwitch(on: Boolean) = Switch(
+    on, null,
+    colors = SwitchDefaults.colors(
+        checkedTrackColor = Palette.PrimaryDark, uncheckedTrackColor = Palette.Panel,
+        uncheckedThumbColor = Palette.InkSoft, uncheckedBorderColor = Palette.InkSoft,
+    ),
+)
 
 /** Button of the map with a word for a picture; [label] says it to screen readers. */
 @Composable

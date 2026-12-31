@@ -49,6 +49,10 @@ class Slots(
     val overMap: (@Composable BoxScope.(PaddingValues, Boolean) -> Unit)? = null,
     /** Walk view: whether it is open. The details of the hike then leave it the room. */
     val walking: (@Composable () -> Boolean)? = null,
+    /** Updates of the app: in the menu. */
+    val updateRows: (@Composable () -> Unit)? = null,
+    /** Updates of the app: over everything. Always there, even when it shows nothing. */
+    val updateDialog: (@Composable () -> Unit)? = null,
 )
 
 /** Where the person is, for the open trek. [place] is null away from the trail. */
