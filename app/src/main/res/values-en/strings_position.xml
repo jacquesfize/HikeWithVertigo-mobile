@@ -25,6 +25,7 @@
     <string name="hike_stop_long">Stop the hike</string>
     <string name="hike_what">While you walk, the phone vibrates and shows a notification before each difficult section detected on this route, even with the screen off.</string>
     <string name="hike_what_none">With your settings, no section is detected on this route. You will only be told if GPS is lost or if you leave the track.</string>
+    <string name="hike_changed">Alerts follow the factors you changed. Check them before you leave.</string>
     <string name="hike_lead">Warn me before the section</string>
     <string name="hike_caution">No alert does not mean no danger.</string>
     <string name="hike_caution_text">The analysis does not see everything, and GPS can be wrong or get lost, especially near cliffs and in forests. Trust what you see first.</string>

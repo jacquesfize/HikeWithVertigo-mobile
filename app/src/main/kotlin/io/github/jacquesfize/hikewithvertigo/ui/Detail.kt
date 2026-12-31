@@ -271,11 +271,19 @@ private fun SettingsBlock(state: TrekUiState, model: TrekViewModel) {
     // Five sliders push the list far down: they open on request
     var open by rememberSaveable { mutableStateOf(false) }
     AppButton(
-        stringResource(if (open) R.string.settings_hide_factors else R.string.settings_show_factors), { open = !open },
+        // Said here too: the notice below may be out of sight, and one appearing above would move the slider under the finger
+        stringResource(
+            if (state.adjusted) (if (open) R.string.settings_hide_changed else R.string.settings_show_changed)
+            else if (open) R.string.settings_hide_factors else R.string.settings_show_factors,
+        ),
+        { open = !open },
         Modifier.fillMaxWidth().padding(top = 8.dp), end = if (open) AppIcon.UP else AppIcon.DOWN,
     )
     if (open) for (factor in FactorKey.entries) WeightSlider(factor, state.settings.weights.getValue(factor)) { model.setWeight(factor, it) }
-    if (state.adjusted) LinkButton(stringResource(R.string.settings_reset), { model.applyPreset(state.settings.preset) })
+    if (state.adjusted) {
+        Notice(stringResource(R.string.settings_changed))
+        LinkButton(stringResource(R.string.settings_reset), { model.applyPreset(state.settings.preset) })
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

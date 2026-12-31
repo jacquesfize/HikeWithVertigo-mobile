@@ -48,6 +48,11 @@
     <string name="settings_reset">Rétablir les réglages</string>
     <string name="settings_show_factors">Régler chaque critère</string>
     <string name="settings_hide_factors">Masquer les critères</string>
+    <string name="settings_show_changed">Régler les critères modifiés</string>
+    <string name="settings_hide_changed">Masquer les critères modifiés</string>
+    <string name="settings_changed">Vous avez modifié les critères de cette sensibilité. Des passages peuvent apparaître ou disparaître, dans cette randonnée et les suivantes.</string>
+    <!-- Under the number of sections, on the map -->
+    <string name="settings_changed_short">critères modifiés</string>
 
     <string name="stats_distance">Distance</string>
     <string name="stats_ascent">Montée</string>

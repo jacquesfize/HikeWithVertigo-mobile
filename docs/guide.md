@@ -50,7 +50,8 @@ Les quatre niveaux vont de **Sensible** à **Extrême**. « Quatre niveaux de di
 
 Dans les détails, choisissez **Gêne légère**, **Vertige marqué** ou **Vertige fort**. Vous pouvez aussi
 régler chaque critère, par exemple si seule la hauteur du vide vous gêne. Les passages sont
-recalculés aussitôt.
+recalculés aussitôt. Tant que des critères sont modifiés, la carte affiche « critères modifiés » sous le
+nombre de passages ; **Rétablir les réglages** revient à ceux de départ.
 
 <p class="screens">
 <img src="images/fr/details.webp" width="240" alt="Le choix de la sensibilité, au-dessus de la liste des passages">

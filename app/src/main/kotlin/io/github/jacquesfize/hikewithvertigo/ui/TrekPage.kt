@@ -72,7 +72,10 @@ internal fun TrekPage(
     val sheeted = maxWidth < 600.dp && !bare
     val pane = if (beside) (maxWidth * 0.36f).coerceIn(300.dp, 400.dp) else 0.dp
 
-    // Tried from the last one to the first
+    // Tried from the last one to the first.
+    // Leaving must not close the hike: Android does so before version 12, or when another app opened it
+    val activity = LocalActivity.current
+    BackHandler { activity?.moveTaskToBack(true) }
     BackHandler(state.selected != null) { model.showWhole() }
     BackHandler(fullscreen) { model.setFullscreen(false) }
     BackHandler(sheeted && sheet.expanded) { scope.launch { sheet.move(false) } }

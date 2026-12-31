@@ -26,6 +26,7 @@
     <string name="hike_stop_long">Arrêter la rando</string>
     <string name="hike_what">Pendant la marche, le téléphone vibre et affiche une notification avant chaque passage difficile détecté sur ce parcours, même écran éteint.</string>
     <string name="hike_what_none">Avec vos réglages, aucun passage n’est détecté sur ce parcours. Vous serez seulement prévenu si le GPS se perd ou si vous quittez la trace.</string>
+    <string name="hike_changed">Les alertes suivent les critères que vous avez modifiés. Vérifiez-les avant de partir.</string>
     <string name="hike_lead">Prévenir avant le passage</string>
     <string name="hike_caution">Pas d’alerte ne veut pas dire pas de danger.</string>
     <string name="hike_caution_text">L’analyse ne voit pas tout, et le GPS peut se tromper ou se perdre, surtout près des falaises et en forêt. Fiez-vous d’abord à ce que vous voyez.</string>

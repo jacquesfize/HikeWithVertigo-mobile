@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -28,11 +29,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -111,6 +114,8 @@ internal fun MapArea(
     AndroidView(
         factory = { context ->
             parts.overview(context).also { view ->
+                // On the view itself: screen readers get the view, never what Compose would say of the place it takes
+                view.contentDescription = title
                 val map = view as Overview
                 map.listener = object : OverviewListener {
                     override fun onSelect(sectionId: String) = model.select(sectionId)
@@ -127,7 +132,7 @@ internal fun MapArea(
                 overview = map
             }
         },
-        modifier = Modifier.fillMaxSize().semantics { contentDescription = title },
+        modifier = Modifier.fillMaxSize(),
         onRelease = { view ->
             (view as Overview).listener = null
             overview = null
@@ -197,7 +202,7 @@ internal fun MapArea(
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = safe.calculateBottomPadding()).onSizeChanged { foot = it }) {
         // On a phone held sideways it would cover the last button of the map
         val end = if (this@BoxWithConstraints.maxHeight < 480.dp) with(density) { beside.toDp() } + 6.dp else right
-        Box(Modifier.padding(start = left, end = end)) { parts.slots.positionBar?.invoke(trek, scored) }
+        Box(Modifier.padding(start = left, end = end)) { parts.slots.positionBar?.invoke(trek, scored, state.adjusted) }
         ProfilePanel(state, trek, scored, model, parts.slots.here, this@BoxWithConstraints.maxHeight, Modifier.padding(start = left, end = right, bottom = 6.dp))
         if (ownCredits) Credits(state.layer, trek.analysis.terrain, Modifier.align(Alignment.End))
     }
@@ -261,20 +266,40 @@ private fun MapBar(state: TrekUiState, model: TrekViewModel, modifier: Modifier)
         LayersButton(layers, state.layer, model::setLayer, state.contours, model::setContours, state.plants, model::setPlants)
 
         val count = state.sections.size
-        if (count == 0) return@FlowRow
         val formats = rememberFormats()
+        val changed = stringResource(R.string.settings_changed_short).takeIf { state.adjusted }
+        if (count == 0) {
+            // Nothing found, maybe only because of a slider moved long ago
+            if (changed != null) Box(Modifier.panel().heightIn(min = Touch).padding(horizontal = 12.dp), Alignment.Center) {
+                SectionCount(formats.sectionCount(0), changed)
+            }
+            return@FlowRow
+        }
         // A lone section can be reached from here too, as long as it is not the one shown
         val steps = count > 1 || state.selected == null
         Row(Modifier.panel(), verticalAlignment = Alignment.CenterVertically) {
             RoundButton(AppIcon.PREVIOUS, stringResource(R.string.passage_previous), { model.selectNext(-1) }, enabled = steps)
-            Text(
-                state.selected?.let { stringResource(R.string.passage_current, state.sections.indexOf(it) + 1, count) } ?: formats.sectionCount(count),
-                Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
-                textAlign = TextAlign.Center, style = Type.Small, fontWeight = FontWeight.Bold,
-            )
+            val whole = formats.sectionCount(count)
+            Box(Modifier.weight(1f, fill = false), Alignment.Center) {
+                // As wide as the longest words it may hold: the next button must stay under the finger that presses it again
+                for (words in listOf(whole, stringResource(R.string.passage_current, count, count))) {
+                    SectionCount(words, changed, Modifier.alpha(0f).clearAndSetSemantics {})
+                }
+                SectionCount(
+                    state.selected?.let { stringResource(R.string.passage_current, state.sections.indexOf(it) + 1, count) } ?: whole, changed,
+                    Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                )
+            }
             RoundButton(AppIcon.NEXT, stringResource(R.string.passage_next), { model.selectNext(1) }, enabled = steps)
         }
     }
+
+/** [changed] tells that the criteria no longer follow the preset: fewer sections may then be found. */
+@Composable
+private fun SectionCount(words: String, changed: String?, modifier: Modifier = Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Text(words, textAlign = TextAlign.Center, style = Type.Small, fontWeight = FontWeight.Bold)
+    if (changed != null) Text(changed, textAlign = TextAlign.Center, style = Type.Tiny)
+}
 
 @Composable
 private fun ProfilePanel(state: TrekUiState, trek: OpenTrek, scored: ScoredTrek, model: TrekViewModel, here: ShownHere?, room: Dp, modifier: Modifier) =

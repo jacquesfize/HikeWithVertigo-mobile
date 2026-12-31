@@ -140,6 +140,7 @@ Updates (`update/` in `:app`):
 - For F-Droid, a flavour must leave out `Updates` and `REQUEST_INSTALL_PACKAGES`.
 
 Screens:
+- Screen readers never get the `semantics` put on an `AndroidView`: set the description and the actions on the view itself.
 - Never trust the speed of a drag on something that moves with the finger, like the sheet: see `Pull` in `Sheet.kt`.
 - The panel beside the map can be hidden, not the sheet of a phone held upright. Progress and errors are told in the panel: they bring it back.
 - Browsers lend a file for a moment only: `AndroidDocuments` keeps a private copy of the last one, for when Android closes the app.

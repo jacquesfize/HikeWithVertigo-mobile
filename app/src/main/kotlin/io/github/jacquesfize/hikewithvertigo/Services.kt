@@ -93,7 +93,7 @@ class Services(context: HikeApplication) {
     )
     private val slots = Slots(
         savedHikes = { OfflinePart(offline) }, exports = { exports.Buttons(it) }, position = { PositionButton(position) },
-        positionBar = { trek, scored -> PositionBar(position, trek, scored) }, hike = { HikeButton(position) }, here = position,
+        positionBar = { trek, scored, adjusted -> PositionBar(position, trek, scored, adjusted) }, hike = { HikeButton(position) }, here = position,
         walkButton = walk.walkButton, overMap = walk.overMap, walking = walk.walking,
         updateRows = updates?.let { { UpdateRows(it) } }, updateDialog = updates?.let { { UpdateDialog(it, context.hikes.current) } },
     )

@@ -34,8 +34,11 @@ class Slots(
     val exports: (@Composable (TrekUiState) -> Unit)? = null,
     /** GPS: last button in the column on the right of the map. */
     val position: (@Composable () -> Unit)? = null,
-    /** GPS: what there is to say about it, above the profile. Always on screen with a trek, even when it shows nothing. */
-    val positionBar: (@Composable (OpenTrek, ScoredTrek) -> Unit)? = null,
+    /**
+     * GPS: what there is to say about it, above the profile. Always on screen with a trek, even when it shows nothing.
+     * Told whether the criteria were changed by hand.
+     */
+    val positionBar: (@Composable (OpenTrek, ScoredTrek, Boolean) -> Unit)? = null,
     /** GPS: starts and stops the alerts, under "Change track" in the detail. */
     val hike: (@Composable () -> Unit)? = null,
     /** GPS: the person on the map and on the profile. */

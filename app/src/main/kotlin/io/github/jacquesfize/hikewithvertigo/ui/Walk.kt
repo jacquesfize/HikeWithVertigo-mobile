@@ -42,12 +42,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
@@ -57,6 +55,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.ViewCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.jacquesfize.hikewithvertigo.R
@@ -176,15 +175,18 @@ private fun WalkScreen(
                     private fun fails(value: SceneError) { error = value }
                 }
                 scene = view
+                // On the view itself: screen readers get the view, never what Compose would say of the place it takes.
+                // The arrows are drawn in the scene, so they need their own way to make a few steps.
+                view.contentDescription = title
+                for ((way, label) in steps) ViewCompat.addAccessibilityAction(view, label) { _, _ ->
+                    error = null
+                    view.move(way)
+                    view.move(0)
+                    true
+                }
             }
         },
-        // The arrows are drawn in the scene: screen readers get their own way to make a few steps
-        modifier = Modifier.fillMaxSize().semantics {
-            contentDescription = title
-            customActions = steps.map { (way, label) ->
-                CustomAccessibilityAction(label) { error = null; scene?.run { move(way); move(0) }; true }
-            }
-        },
+        modifier = Modifier.fillMaxSize(),
         onRelease = { view ->
             (view as Walk).listener = null
             scene = null

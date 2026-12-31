@@ -48,7 +48,8 @@ The four levels go from **Noticeable** to **Extreme**. "Four levels of difficult
 
 In the details, choose **Slightly uneasy**, **Afraid of heights** or **Very afraid**. You can also
 adjust each factor, for example if only the height of the drop bothers you. The sections are
-worked out again at once.
+worked out again at once. While factors are changed, the map says "factors changed" under the number of
+sections; **Restore settings** brings back the original ones.
 
 <p class="screens">
 <img src="../images/en/details.webp" width="240" alt="The choice of sensitivity, above the list of sections">

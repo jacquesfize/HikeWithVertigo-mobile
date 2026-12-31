@@ -142,7 +142,7 @@ internal fun HikeButton(position: Position) {
 
 /** One or two lines above the profile, and the work behind them: it follows the position while the trek is on screen. */
 @Composable
-internal fun PositionBar(position: Position, trek: OpenTrek, scored: ScoredTrek) {
+internal fun PositionBar(position: Position, trek: OpenTrek, scored: ScoredTrek, adjusted: Boolean) {
     val context = LocalContext.current
     val state by position.state.collectAsStateWithLifecycle()
     val hike by position.hikes.current.collectAsStateWithLifecycle()
@@ -165,7 +165,7 @@ internal fun PositionBar(position: Position, trek: OpenTrek, scored: ScoredTrek)
     // New settings change what there is to announce
     LaunchedEffect(scored, here) { if (here) position.hikes.setSections(scored.sections) }
 
-    if (state.starting) HikeDialog(position, state, trek, scored, ask)
+    if (state.starting) HikeDialog(position, state, trek, scored, adjusted, ask)
 
     val running = hike
     val formats = rememberFormats()
@@ -245,7 +245,9 @@ private fun Bar(title: String?, text: String?, warning: Boolean = false, action:
 
 /** What to know before counting on the alerts. Opens each time: the warning matters more than the tap it costs. */
 @Composable
-private fun HikeDialog(position: Position, state: PositionState, trek: OpenTrek, scored: ScoredTrek, ask: (() -> Unit) -> Unit) {
+private fun HikeDialog(
+    position: Position, state: PositionState, trek: OpenTrek, scored: ScoredTrek, adjusted: Boolean, ask: (() -> Unit) -> Unit,
+) {
     val context = LocalContext.current
     fun mayNotify() = NotificationManagerCompat.from(context).areNotificationsEnabled()
     var notified by remember { mutableStateOf(mayNotify()) }
@@ -267,6 +269,7 @@ private fun HikeDialog(position: Position, state: PositionState, trek: OpenTrek,
     AppDialog(stringResource(R.string.hike_start), { position.prepareHike(false) }) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(if (scored.sections.isEmpty()) R.string.hike_what_none else R.string.hike_what), style = Type.Small)
+            if (adjusted) Text(stringResource(R.string.hike_changed), style = Type.Small, fontWeight = FontWeight.Bold)
             Column(Modifier.fillMaxWidth().panel(Palette.level(3), 2.dp).padding(12.dp)) {
                 Text(stringResource(R.string.hike_caution), fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.hike_caution_text), style = Type.Small)

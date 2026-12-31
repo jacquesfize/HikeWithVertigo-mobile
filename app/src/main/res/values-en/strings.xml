@@ -44,6 +44,10 @@
     <string name="settings_reset">Restore settings</string>
     <string name="settings_show_factors">Adjust each factor</string>
     <string name="settings_hide_factors">Hide the factors</string>
+    <string name="settings_show_changed">Adjust the changed factors</string>
+    <string name="settings_hide_changed">Hide the changed factors</string>
+    <string name="settings_changed">You changed the factors of this sensitivity. Sections may appear or disappear, in this hike and the next ones.</string>
+    <string name="settings_changed_short">factors changed</string>
 
     <string name="stats_distance">Distance</string>
     <string name="stats_ascent">Ascent</string>
