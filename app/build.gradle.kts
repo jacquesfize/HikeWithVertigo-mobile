@@ -15,9 +15,19 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    // Given by the environment, on GitHub or by hand: the key and its passwords never enter the repository.
+    // Without them the release APK is built unsigned, as F-Droid wants it.
+    val keyFile = providers.environmentVariable("SIGNING_STORE_FILE").orNull
+    if (keyFile != null) signingConfigs.create("release") {
+        storeFile = file(keyFile)
+        storePassword = providers.environmentVariable("SIGNING_STORE_PASSWORD").get()
+        keyAlias = providers.environmentVariable("SIGNING_KEY_ALIAS").get()
+        keyPassword = providers.environmentVariable("SIGNING_KEY_PASSWORD").get()
+    }
     buildTypes {
         debug { applicationIdSuffix = ".debug" }
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

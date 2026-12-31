@@ -15,7 +15,7 @@ For the detection method, map service pitfalls and design, read `web/CLAUDE.md` 
 | 3. Assembly: first usable version | done |
 | 4. In parallel: walk, exports, offline hikes, GPS and alerts | done |
 | 5. Finish | started: first corrections after trials on a real phone |
-| 6. Signed APK | to do |
+| 6. Signed APK | release workflow ready, never run on GitHub; the user has to create the key |
 
 Update this table and the rest of this file with each step.
 
@@ -31,6 +31,7 @@ Update this table and the rest of this file with each step.
 | One test class | `./gradlew :core:jvmTest --tests '*ContractsTest'` |
 | Install on the phone or emulator | `./gradlew :app:installDebug` |
 | Build to try on a phone: optimised, replaces the debug app and keeps its data | `./gradlew :app:installTrial` |
+| Signed APK: publish a release on GitHub (`.github/workflows/release.yml`) | see `README.md` |
 | Record the reference data again (Docker, network) | `./tools/golden/run.sh` |
 
 `JAVA_HOME` and `ANDROID_HOME` must be set, see `README.md`.
@@ -106,6 +107,7 @@ GPS and alerts:
 
 Screens:
 - Never trust the speed of a drag on something that moves with the finger, like the sheet: see `Pull` in `Sheet.kt`.
+- The sheet has three stops (`Stop`), one per swipe. Progress and errors are told in it: they bring it back when hidden.
 - A hike sent by another app may arrive in any state: `open()` leaves full screen so that its details are seen.
 
 Texts: a new French strings file needs `tools:locale="fr"`. In a PDF, no `tnum` nor joined letters: they cannot be copied.
