@@ -103,6 +103,7 @@ internal fun ErrorBox(error: TrekError, previousKept: Boolean, onRetry: () -> Un
             TrekError.SIZE -> stringResource(R.string.error_size)
             TrekError.UNREADABLE -> stringResource(R.string.error_unreadable)
             TrekError.NETWORK -> stringResource(R.string.error_network)
+            TrekError.MEMORY -> stringResource(R.string.error_memory)
         },
         style = Type.Small,
     )

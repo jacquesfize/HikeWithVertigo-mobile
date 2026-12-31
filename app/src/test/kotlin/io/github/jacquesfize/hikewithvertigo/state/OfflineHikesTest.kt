@@ -23,7 +23,7 @@ class OfflineHikesTest {
         val kept = mutableListOf<TrekSource>()
         val others = object : Documents {
             override suspend fun read(source: TrekSource) = GpxFile("other", ByteArray(0))
-            override fun keep(source: TrekSource) { kept += source }
+            override suspend fun keep(source: TrekSource, file: GpxFile) { kept += source }
         }
         val documents = SavedDocuments(others) { id -> GpxFile("saved $id", ByteArray(0)).takeIf { id == "abc" } }
         assertEquals("saved abc", documents.read(savedSource("abc")).name)
@@ -31,8 +31,8 @@ class OfflineHikesTest {
         assertEquals("other", documents.read(TrekSource.Document("content://x/hike:abc")).name)
         assertEquals("other", documents.read(TrekSource.Example).name)
         val document = TrekSource.Document("content://x")
-        documents.keep(savedSource("abc"))
-        documents.keep(document)
+        documents.keep(savedSource("abc"), GpxFile("", ByteArray(0)))
+        documents.keep(document, GpxFile("", ByteArray(0)))
         assertEquals(listOf(TrekSource.Example, document), kept)
     }
 }

@@ -58,7 +58,7 @@ class SavedDocuments(private val others: Documents, private val gpx: suspend (id
     }
 
     // The app owns its saved hikes: like the example, they only end the right to read the last document
-    override fun keep(source: TrekSource) = others.keep(if (id(source) == null) source else TrekSource.Example)
+    override suspend fun keep(source: TrekSource, file: GpxFile) = others.keep(if (id(source) == null) source else TrekSource.Example, file)
 }
 
 enum class Download { NONE, WAITING, RUNNING }

@@ -34,7 +34,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class TrekError { INVALID, EMPTY, TOO_SHORT, TOO_LONG, SIZE, UNREADABLE, NETWORK }
+enum class TrekError { INVALID, EMPTY, TOO_SHORT, TOO_LONG, SIZE, UNREADABLE, NETWORK, MEMORY }
 
 /** [step] is null while the file is read. [ratio] covers all steps, 0-1. */
 data class Loading(val step: AnalysisStep? = null, val ratio: Double = 0.0)
@@ -163,13 +163,17 @@ class TrekViewModel(
                 show(OpenTrek(analysis, file.name, file.bytes), scored, restoring)
                 if (state.value.settings != settings) rescore(state.value.settings)
                 saved[SOURCE] = (source as? TrekSource.Document)?.uri ?: EXAMPLE
-                documents.keep(source)
+                documents.keep(source, file)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // A document that cannot be reopened must not come back at each start
                 if (restoring) saved.remove<String>(SOURCE)
                 _state.update { it.copy(loading = null, error = errorOf(e)) }
+            } catch (_: OutOfMemoryError) {
+                // Small phones give little. Opened again at the next start, the same hike would fail each time
+                if (restoring) saved.remove<String>(SOURCE)
+                _state.update { it.copy(loading = null, error = TrekError.MEMORY) }
             }
         }
     }

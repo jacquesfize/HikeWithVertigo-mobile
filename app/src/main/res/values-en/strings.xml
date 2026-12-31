@@ -16,6 +16,7 @@
     <string name="error_too_short">This track is too short to analyse. Choose a route at least a few hundred metres long.</string>
     <string name="error_too_long">This track is longer than %1$s. Split it into stages and analyse them one by one.</string>
     <string name="error_network">The terrain could not be downloaded. Check your connection, then try again in a minute.</string>
+    <string name="error_memory">This track needs more memory than this phone gives. Split it into stages, then analyse them one by one.</string>
     <string name="error_size">This file is larger than 25\u00a0MB. Export the track on its own, without photos or other routes.</string>
     <string name="error_unreadable">This file cannot be opened. It may have been moved or deleted: choose it again.</string>
 
@@ -101,8 +102,8 @@
     <string name="detail_title">The route in detail</string>
     <string name="detail_show">Show the route in detail</string>
     <string name="detail_hide">Hide the route in detail</string>
-    <string name="sheet_show">Show the details panel</string>
-    <string name="sheet_hide">Hide the details panel</string>
+    <string name="pane_show">Show the details panel</string>
+    <string name="pane_hide">Hide the details panel</string>
     <string name="detail_profile">Elevation profile, %1$s, from %2$s to %3$s</string>
     <string name="detail_from_to">km %1$s to %2$s</string>
     <string name="detail_none_title">No difficult section detected</string>
@@ -160,6 +161,14 @@
     <string name="news_again">“What’s new”, in the menu, shows this list again.</string>
     <string name="news_first_title">The first version for Android</string>
     <string name="news_first_text">Choose the GPX track of a hike and how sensitive you are to heights: difficult sections appear on the 3D map, on the profile and in a list that explains each score.</string>
+    <string name="news_offline_title">Your hikes without network</string>
+    <string name="news_offline_text">Save several hikes before you leave: terrain, maps and difficult sections stay on the phone.</string>
+    <string name="news_alerts_title">Alerts while you walk</string>
+    <string name="news_alerts_text">“Start the hike” makes the phone vibrate before each difficult section detected. GPS and the analysis can be wrong: trust what you see first.</string>
+    <string name="news_walk_title">A section seen on foot</string>
+    <string name="news_walk_text">The green button of a section chosen on the map shows it at eye level. You can walk along it and look around.</string>
+    <string name="news_exports_title">To print or share</string>
+    <string name="news_exports_text">An annotated track, a picture of the map or a PDF report can be made at the bottom of the route details.</string>
 
     <string name="menu_open">Menu</string>
     <string name="menu_close">Close the menu</string>

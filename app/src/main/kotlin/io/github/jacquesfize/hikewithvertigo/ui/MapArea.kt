@@ -84,12 +84,12 @@ internal fun Credits(layer: MapLayer, terrain: TerrainSource, modifier: Modifier
 /**
  * The 3D map and what lies over it: labels, buttons, profile.
  * [safe] keeps the controls clear of the system bars and of the sheet; the map itself goes under them.
- * [ownCredits] is false when the sheet carries them.
+ * [ownCredits] is false when the sheet carries them. [onDetails] brings back the panel beside the map when it is hidden.
  */
 @Composable
 internal fun MapArea(
     state: TrekUiState, trek: OpenTrek, scored: ScoredTrek, model: TrekViewModel, parts: AppParts, safe: PaddingValues, ownCredits: Boolean,
-    fullscreen: Boolean, onFullscreen: (Boolean) -> Unit, onMenu: (() -> Unit)?, modifier: Modifier = Modifier,
+    fullscreen: Boolean, onFullscreen: (Boolean) -> Unit, onMenu: (() -> Unit)?, onDetails: (() -> Unit)?, modifier: Modifier = Modifier,
 ) = BoxWithConstraints(modifier) {
     var spots by remember { mutableStateOf(MapSpots()) }
     var loading by remember { mutableStateOf(false) }
@@ -149,11 +149,16 @@ internal fun MapArea(
     )
 
     Row(Modifier.fillMaxWidth().padding(start = left, end = right, top = top), Arrangement.spacedBy(8.dp)) {
+        // Where the panel was. The menu comes with it: a phone held sideways has no room for one more button on the right
+        if (onDetails != null) {
+            RoundButton(AppIcon.NEXT, stringResource(R.string.pane_show), onDetails, Modifier.panel())
+            if (onMenu != null) RoundButton(AppIcon.MENU, stringResource(R.string.menu_open), onMenu, Modifier.panel())
+        }
         // Before the buttons in the reading order
         MapBar(state, model, wide = this@BoxWithConstraints.maxWidth >= 560.dp, Modifier.weight(1f).onSizeChanged { bar = it })
         // The button that comes and goes is last, so that the others never move
         Column(Modifier.onSizeChanged { tools = it }, Arrangement.spacedBy(6.dp)) {
-            if (onMenu != null && !fullscreen) RoundButton(AppIcon.MENU, stringResource(R.string.menu_open), onMenu, Modifier.panel())
+            if (onMenu != null && onDetails == null && !fullscreen) RoundButton(AppIcon.MENU, stringResource(R.string.menu_open), onMenu, Modifier.panel())
             ToggleButton(AppIcon.CONTOURS, stringResource(R.string.map_contours), state.contours, model::setContours)
             RoundButton(
                 if (fullscreen) AppIcon.FULLSCREEN_EXIT else AppIcon.FULLSCREEN,

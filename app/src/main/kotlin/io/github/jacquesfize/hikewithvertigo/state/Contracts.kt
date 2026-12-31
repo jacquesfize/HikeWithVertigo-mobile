@@ -45,8 +45,8 @@ class UnreadableFileException(cause: Throwable? = null) : Exception(cause)
 interface Documents {
     /** Throws [FileTooBigException] or [UnreadableFileException]. */
     suspend fun read(source: TrekSource): GpxFile
-    /** Keeps the right to read this document after the app is closed, and gives up the one of any other. */
-    fun keep(source: TrekSource)
+    /** Makes sure this document can be read after the app is closed, and forgets any other. [file] is what was read. */
+    suspend fun keep(source: TrekSource, file: GpxFile)
 }
 
 /** Small texts kept on the device. A fault reads as null: nothing saved here is worth an error. */

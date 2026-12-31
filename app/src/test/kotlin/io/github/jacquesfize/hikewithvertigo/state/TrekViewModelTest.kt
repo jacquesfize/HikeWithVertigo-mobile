@@ -59,7 +59,7 @@ class TrekViewModelTest {
             fault?.let { throw it }
             return GpxFile("trail.gpx", "<gpx/>".toByteArray())
         }
-        override fun keep(source: TrekSource) { kept = source }
+        override suspend fun keep(source: TrekSource, file: GpxFile) { kept = source }
     }
 
     private val texts = Texts()
@@ -100,13 +100,14 @@ class TrekViewModelTest {
     }
 
     @Test fun keepsThePreviousTrekWhenTheNextOneFails() = scope.runTest {
-        var fault: Exception? = null
+        var fault: Throwable? = null
         val model = model(loader = { _, _ -> fault?.let { throw it } ?: fixtureTrek().first })
         model.open(document)
         advanceUntilIdle()
         val trek = model.state.value.trek
         val expected = mapOf(
             GpxException(GpxErrorCode.TOO_LONG) to TrekError.TOO_LONG, IOException() to TrekError.NETWORK, IllegalStateException() to TrekError.NETWORK,
+            OutOfMemoryError() to TrekError.MEMORY,
         )
         for ((thrown, error) in expected) {
             fault = thrown

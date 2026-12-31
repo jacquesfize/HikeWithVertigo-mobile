@@ -14,7 +14,7 @@ For the detection method, map service pitfalls and design, read `web/CLAUDE.md` 
 | 2. In parallel: `:core`, `:data`, `:render`, `:app` | done |
 | 3. Assembly: first usable version | done |
 | 4. In parallel: walk, exports, offline hikes, GPS and alerts | done |
-| 5. Finish | started: first corrections after trials on a real phone |
+| 5. Finish | large text, news, user guide, panel hidden in landscape: done. Left: TalkBack and battery on a real phone, steep bends of the walk |
 | 6. Signed APK | release workflow ready, never run on GitHub; the user has to create the key |
 
 Update this table and the rest of this file with each step.
@@ -32,6 +32,7 @@ Update this table and the rest of this file with each step.
 | Install on the phone or emulator | `./gradlew :app:installDebug` |
 | Build to try on a phone: optimised, replaces the debug app and keeps its data | `./gradlew :app:installTrial` |
 | Signed APK: publish a release on GitHub (`.github/workflows/release.yml`) | see `README.md` |
+| User guide, in French | `docs/guide.md`, to keep in step with the texts of the app |
 | Record the reference data again (Docker, network) | `./tools/golden/run.sh` |
 
 `JAVA_HOME` and `ANDROID_HOME` must be set, see `README.md`.
@@ -107,7 +108,8 @@ GPS and alerts:
 
 Screens:
 - Never trust the speed of a drag on something that moves with the finger, like the sheet: see `Pull` in `Sheet.kt`.
-- The sheet has three stops (`Stop`), one per swipe. Progress and errors are told in it: they bring it back when hidden.
+- The panel beside the map can be hidden, not the sheet of a phone held upright. Progress and errors are told in the panel: they bring it back.
+- Browsers lend a file for a moment only: `AndroidDocuments` keeps a private copy of the last one, for when Android closes the app.
 - A hike sent by another app may arrive in any state: `open()` leaves full screen so that its details are seen.
 
 Texts: a new French strings file needs `tools:locale="fr"`. In a PDF, no `tnum` nor joined letters: they cannot be copied.
@@ -115,8 +117,8 @@ Texts: a new French strings file needs `tools:locale="fr"`. In a PDF, no `tnum` 
 ## Known limits, for step 5
 
 - In steep bends of the walk, pieces of the coloured trail go under the rock: its straight pieces cut through the relief.
-- Memory is tight on small phones: 42 of 48 MB during a walk on API 26. Running out of it during the analysis would still crash.
-- `News.kt` does not tell about the features of step 4 yet.
+- Memory is tight on small phones: 42 of 48 MB during a walk on API 26. Running out of it during the analysis gives an error.
+- `News.kt`: nothing is published yet, so everything stands in release 1. Set its date when it comes out.
 
 ## Reference data
 

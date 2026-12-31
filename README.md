@@ -5,7 +5,7 @@ which sections of a hike may be hard for people with a fear of heights. iOS may 
 
 It helps prepare an outing. It is not a safety guarantee or medical advice.
 
-**Status:** in preparation, no app to install yet.
+**Status:** in preparation, no app to install yet. User guide, in French: [docs/guide.md](docs/guide.md).
 
 The web app is a git submodule in `web/`, used as the reference for the detection:
 
