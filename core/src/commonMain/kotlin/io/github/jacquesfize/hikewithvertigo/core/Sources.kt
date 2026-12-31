@@ -7,12 +7,14 @@ import kotlinx.serialization.Serializable
  * Cancelling the calling coroutine stops every request.
  */
 
-/** The two IGN height models. */
+/** The IGN height models. */
 enum class IgnModel {
     /** Real 0.5 m ground heights, France only, still a few gaps. */
     LIDAR,
     /** Older model, complete but about 3.3 x 4.7 m, repeated when asked for finer cells. */
     RGE,
+    /** Height of trees and buildings above the ground, from the same survey as [LIDAR]. Wrong by 100 m along cliffs. */
+    CANOPY,
 }
 
 /** Raw heights, one block or tile per call. Unknown heights are NaN. */
@@ -21,6 +23,12 @@ interface HeightSource {
     suspend fun ignBlock(model: IgnModel, mercator: Bounds, width: Int, height: Int): FloatArray
     /** 256 x 256 heights of a world tile, null when it does not exist. Throws for other faults. */
     suspend fun terrariumTile(z: Int, x: Int, y: Int): FloatArray?
+}
+
+/** What covers the ground in France, from IGN's CoSIA maps. */
+fun interface CoverSource {
+    /** The [Cover] of each of the 256 x 256 pixels of a standard tile, by number. Null when it does not exist. Throws for other faults. */
+    suspend fun coverTile(z: Int, x: Int, y: Int): ByteArray?
 }
 
 @Serializable data class OsmPoint(val lat: Double, val lon: Double)

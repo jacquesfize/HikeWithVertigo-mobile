@@ -269,6 +269,24 @@ fun latticeCell(wanted: Double): Double {
     return listOf(power, 1.5 * power, 2 * power).minBy { abs(ln(it / wanted)) }
 }
 
+/** Whole blocks of the world lattice around some bounds. [west] and [north]: cells from the origin of the world map. */
+internal class Lattice(val cell: Double, val block: Int, val west: Int, val north: Int, val width: Int, val height: Int) {
+    val area get() = Bounds(minX = west * cell, maxX = (west + width) * cell, maxY = north * cell, minY = (north - height) * cell)
+}
+
+/** [cell] must come from [latticeCell]. */
+internal fun latticeAround(m: Bounds, cell: Double): Lattice {
+    val block = blockCells(cell)
+    val blockSize = block * cell
+    val left = floor(m.minX / blockSize)
+    val top = ceil(m.maxY / blockSize)
+    val across = ceil(m.maxX / blockSize) - left
+    val down = top - floor(m.minY / blockSize)
+    // Checked before turning into whole numbers, which would hide NaN and overflows
+    check(across * block * down * block <= MAX_CELLS) { "Area too large" }
+    return Lattice(cell, block, left.toInt() * block, top.toInt() * block, across.toInt() * block, down.toInt() * block)
+}
+
 /**
  * Terrain covering at least the bounds, on a fixed world lattice. Only whole blocks are
  * requested (see blockCells, about 700 m for the analysis): boxes cropped around the trail
@@ -278,19 +296,10 @@ suspend fun loadLattice(source: HeightSource, bounds: Bounds, origin: LonLat, ce
     val k = localScale(origin)
     val m = toMercatorBounds(bounds, origin)
     val cell = latticeCell(cellSize / k)
-    val block = blockCells(cell)
-    val blockSize = block * cell
-    val left = floor(m.minX / blockSize)
-    val top = ceil(m.maxY / blockSize)
-    val across = ceil(m.maxX / blockSize) - left
-    val down = top - floor(m.minY / blockSize)
-    // Checked before turning into whole numbers, which would hide NaN and overflows
-    check(across * block * down * block <= MAX_CELLS) { "Area too large" }
-    val west = left.toInt() * block
-    val north = top.toInt() * block
-    val width = across.toInt() * block
-    val height = down.toInt() * block
-    val area = Bounds(minX = west * cell, maxX = (west + width) * cell, maxY = north * cell, minY = (north - height) * cell)
+    val lattice = latticeAround(m, cell)
+    val (block, west, north) = Triple(lattice.block, lattice.west, lattice.north)
+    val (width, height) = lattice.width to lattice.height
+    val area = lattice.area
 
     val ign = franceHeights(source, area, width, height, cell * k, block)
     ensureActive()

@@ -95,6 +95,32 @@ val LEVEL_COLORS = longArrayOf(0xFF1B7A8C, 0xFFF2D13C, 0xFFF08A24, 0xFFD7263D, 0
 /** Line width multiplier by level, so colour is never the only cue. */
 val LEVEL_WIDTH = doubleArrayOf(1.0, 1.4, 1.8, 2.2, 2.6)
 
+/** Trees, bushes and rocks of the 3D views. Scenery only, never part of a score. All own calibration. */
+object Plants {
+    /** Cell of the tree heights, metres: the one of the analysis, since a crown is at least twice as wide. */
+    const val CELL = 1.4
+    /** Zoom of the ground cover tiles: about 0.8 m per pixel. */
+    const val COVER_ZOOM = 17
+    /** Lower ones are no trees yet; higher ones are cliffs, which confuse the survey. Metres. */
+    val TREE = 2.0..45.0
+    /** Heights where the survey has not been published yet, metres. */
+    const val USUAL_CONIFER = 14.0
+    const val USUAL_BROADLEAF = 12.0
+    /** Cells between two trees there, between two bushes, and between two rocks. */
+    const val TREE_STEP = 4
+    const val SHRUB_STEP = 2
+    const val ROCK_STEP = 6
+    /** Share of these places that get one. */
+    const val TREES = 0.8
+    const val SHRUBS = 0.6
+    const val ROCKS = 0.35
+    /** Kept free on each side of the trail, up to the trunk and up to the leaves, metres. */
+    const val CLEAR = 2.5
+    const val CLEAR_LEAVES = 1.0
+    /** Most of them in one view. Those far from the trail go first. */
+    const val MOST = 8_000
+}
+
 /** Position on the trail and alerts during a hike. The web app has neither: all own calibration. */
 object Following {
     /**
