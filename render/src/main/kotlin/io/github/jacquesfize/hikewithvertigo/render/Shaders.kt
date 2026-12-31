@@ -10,6 +10,17 @@ vec3 toLight(vec3 c) { return pow(c, vec3(2.2)); }
 vec3 toScreen(vec3 c) { return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
 """
 
+private const val LIGHT = """
+// Sun from the south-west and high: the default view looks north, so visible slopes stay bright.
+// The sky takes the rest, balanced so that level ground gets exactly 1 and keeps the colour of the map.
+vec3 light(vec3 normal, float relief) {
+  float sun = max(0.0, dot(normal, vec3(-0.5, 0.70710678, 0.5)));
+  vec3 below = vec3(0.651, 0.716, 0.745);
+  vec3 sky = mix(below, vec3(1.0), 0.5 + 0.5 * normal.y);
+  return sun * relief + sky * (1.0 - relief * 0.70710678);
+}
+"""
+
 /** Pulls a point towards the camera by a share of its distance, in depth only, so that it is not half buried in the slope behind it. */
 private const val PULL = """
 float pull(float depth) {
@@ -40,7 +51,7 @@ void main() {
 """
 
 /** Variants: MAP (picture draped), CUT (area left out), WALL (sides of the block). */
-internal const val TERRAIN_FRAGMENT = """$COMMON
+internal const val TERRAIN_FRAGMENT = """$COMMON$LIGHT
 in vec3 vGround;
 in vec3 vNormal;
 in vec2 vUv;
@@ -94,16 +105,66 @@ void main() {
   if (all(greaterThan(vGround.xz, uHole.xy)) && all(lessThan(vGround.xz, uHole.zw))) discard;
 #endif
   ground = mix(ground, ink, line);
-  // Sun from the south-west and high: the default view looks north, so visible slopes stay bright.
-  // The sky takes the rest, balanced so that level ground gets exactly 1 and keeps the colour of the map.
-  vec3 normal = normalize(vNormal);
-  float sun = max(0.0, dot(normal, vec3(-0.5, 0.70710678, 0.5)));
-  vec3 below = vec3(0.651, 0.716, 0.745);
-  vec3 sky = mix(below, vec3(1.0), 0.5 + 0.5 * normal.y);
-  vec3 lit = ground * (sun * uRelief + sky * (1.0 - uRelief * 0.70710678));
+  vec3 lit = ground * light(normalize(vNormal), uRelief);
 #endif
   color = vec4(mix(toScreen(lit), uMist, smoothstep(uFog.x, uFog.y, vAway)), 1.0);
 }
+"""
+
+/** Coloured triangles: models, and the band of the trail (variant FLAT, unlit and a little transparent). */
+internal const val COLOR_VERTEX = """
+layout(location = 0) in vec3 aPosition;
+/** The last number is the colour, stored like the normal as a share of 32767. */
+layout(location = 1) in vec4 aNormal;
+uniform mat4 uView;
+uniform mat4 uProjection;
+uniform vec3 uColors[6];
+out vec3 vNormal;
+out float vAway;
+flat out vec3 vColor;
+$PULL
+void main() {
+  vNormal = aNormal.xyz;
+  vColor = uColors[int(aNormal.w * 32767.0 + 0.5)];
+  vec4 seen = uView * vec4(aPosition, 1.0);
+  vAway = -seen.z;
+  gl_Position = uProjection * seen;
+#ifdef FLAT
+  gl_Position.z = pull(gl_Position.z / gl_Position.w) * gl_Position.w;
+#endif
+}
+"""
+
+internal const val COLOR_FRAGMENT = """$COMMON$LIGHT
+in vec3 vNormal;
+in float vAway;
+flat in vec3 vColor;
+uniform float uRelief;
+uniform vec3 uMist;
+uniform vec2 uFog;
+out vec4 color;
+void main() {
+#ifdef FLAT
+  vec3 seen = vColor;
+  float alpha = 0.85;
+#else
+  vec3 seen = toScreen(toLight(vColor) * light(normalize(vNormal), uRelief));
+  float alpha = 1.0;
+#endif
+  color = vec4(mix(seen, uMist, smoothstep(uFog.x, uFog.y, vAway)) * alpha, alpha);
+}
+"""
+
+/** Shapes already placed on the screen. */
+internal const val OVERLAY_VERTEX = """
+layout(location = 0) in vec2 aPosition;
+void main() { gl_Position = vec4(aPosition, 0.0, 1.0); }
+"""
+
+internal const val OVERLAY_FRAGMENT = """
+uniform vec4 uColor;
+out vec4 color;
+void main() { color = uColor; }
 """
 
 /** Each instance is one piece of line; its four corners are computed here, so the width is in pixels. */

@@ -2,6 +2,7 @@ package io.github.jacquesfize.hikewithvertigo.render
 
 import android.graphics.Bitmap
 import io.github.jacquesfize.hikewithvertigo.core.Bounds
+import io.github.jacquesfize.hikewithvertigo.core.Equipment
 import io.github.jacquesfize.hikewithvertigo.core.HeightGrid
 import io.github.jacquesfize.hikewithvertigo.core.Here
 import io.github.jacquesfize.hikewithvertigo.core.LonLat
@@ -56,4 +57,36 @@ interface Overview {
     fun setInsets(top: Int, bottom: Int, right: Int = 0)
     /** What the panels leave free, without them and without the position of the person. Null while there is nothing to show, or while another map is loading. */
     suspend fun capture(): Bitmap?
+}
+
+/** A piece of equipment that was touched, and the middle of its icon in the view, pixels. */
+class EquipmentTip(val kind: Equipment, val x: Float, val y: Float)
+
+/** Always called on the main thread. */
+interface WalkListener {
+    /** [dist]: metres along the trail. [atEnd]: the trail goes no further. The first call says that the view is ready. */
+    fun onWalk(dist: Double, playing: Boolean, atEnd: Boolean) {}
+    /** Follows the icon while the view moves; null once it is gone. */
+    fun onEquipment(tip: EquipmentTip?) {}
+    fun onLoading(loading: Boolean) {}
+    fun onError(error: SceneError) {}
+}
+
+/** A section seen while walking on it, and the trail around it. WalkView implements it. Call it on the main thread. */
+interface Walk {
+    var listener: WalkListener?
+    /** Loads the terrain and stands at [from], metres along the trail. For the section already shown, only colours the trail again. */
+    fun show(trek: TrekAnalysis, scored: ScoredTrek, section: Section, from: Double = section.startDist)
+    fun setLayer(layer: MapLayer)
+    /** Walks to the end of the section, or of the next one. From the end, starts again. */
+    fun play()
+    fun pause()
+    /** Walks by hand: 1 forward, -1 backward, 0 stops. A short press still makes a few steps. */
+    fun move(direction: Int)
+    /** Goes to a place of the section, metres along the trail. */
+    fun seek(dist: Double)
+    /** Loads again what failed. */
+    fun retry()
+    /** What panels cover at the bottom, pixels. */
+    fun setInsets(bottom: Int)
 }

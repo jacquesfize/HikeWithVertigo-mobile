@@ -181,7 +181,7 @@ internal fun MapArea(
         Modifier.align(Alignment.Center).panel().padding(horizontal = 20.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
         fontWeight = FontWeight.SemiBold,
     )
-    parts.slots.overMap?.invoke(this)
+    parts.slots.overMap?.invoke(this, safe, ownCredits)
 }
 
 /** Passes each change on to the map. The effects run in this order when the map is new. */
@@ -253,7 +253,7 @@ private fun ProfilePanel(state: TrekUiState, trek: OpenTrek, scored: ScoredTrek,
     }
 
 @Composable
-private fun SceneMessage(error: SceneError, onDismiss: () -> Unit, modifier: Modifier, onRetry: () -> Unit) = Column(
+internal fun SceneMessage(error: SceneError, onDismiss: () -> Unit, modifier: Modifier, onRetry: () -> Unit) = Column(
     modifier.padding(16.dp).widthIn(max = 352.dp).panel().padding(start = 16.dp, bottom = 16.dp),
 ) {
     Row {

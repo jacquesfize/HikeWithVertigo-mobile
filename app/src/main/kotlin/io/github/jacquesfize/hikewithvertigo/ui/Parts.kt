@@ -3,6 +3,7 @@ package io.github.jacquesfize.hikewithvertigo.ui
 import android.content.Context
 import android.view.View
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import io.github.jacquesfize.hikewithvertigo.core.Here
 import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
@@ -41,8 +42,11 @@ class Slots(
     val here: ShownHere? = null,
     /** Walk view: button inside the label of the chosen section. */
     val walkButton: (@Composable (Section) -> Unit)? = null,
-    /** Walk view: covers the whole map, its labels and its buttons. */
-    val overMap: (@Composable BoxScope.() -> Unit)? = null,
+    /**
+     * Walk view: covers the whole map, its labels and its buttons. Given the room to keep clear of system bars and
+     * of the sheet, and whether it must show the credits of the map itself.
+     */
+    val overMap: (@Composable BoxScope.(PaddingValues, Boolean) -> Unit)? = null,
 )
 
 /** Where the person is, for the open trek. [place] is null away from the trail. */

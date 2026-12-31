@@ -26,6 +26,7 @@ import io.github.jacquesfize.hikewithvertigo.position.PositionBar
 import io.github.jacquesfize.hikewithvertigo.position.PositionButton
 import io.github.jacquesfize.hikewithvertigo.render.OverviewView
 import io.github.jacquesfize.hikewithvertigo.render.SceneSource
+import io.github.jacquesfize.hikewithvertigo.render.WalkView
 import io.github.jacquesfize.hikewithvertigo.state.OfflineHikes
 import io.github.jacquesfize.hikewithvertigo.state.StoredTexts
 import io.github.jacquesfize.hikewithvertigo.state.TrekLoader
@@ -33,6 +34,7 @@ import io.github.jacquesfize.hikewithvertigo.state.isOffline
 import io.github.jacquesfize.hikewithvertigo.ui.AppParts
 import io.github.jacquesfize.hikewithvertigo.ui.OfflinePart
 import io.github.jacquesfize.hikewithvertigo.ui.Slots
+import io.github.jacquesfize.hikewithvertigo.ui.walkSlots
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -47,7 +49,7 @@ class HikeApplication : Application() {
 class Services(context: HikeApplication) {
     private val saved = SavedHikes(File(context.filesDir, "offline"))
     private val http = Http(BuildConfig.VERSION_NAME, context::isOffline, saved.answers, File(context.cacheDir, "http"))
-    private val heights = NetworkHeights(http)
+    private val heights = NetworkHeights(http, heightCacheBytes(Runtime.getRuntime().maxMemory()))
     private val overpass = SavedOsm(saved, OverpassClient(http))
     private val tiles = MapTiles(http)
     val offline = OfflineHikes(context, saved, HikeSaver(http, saved))
@@ -69,10 +71,15 @@ class Services(context: HikeApplication) {
 
     private val exports = Exports()
     private val position = Position(context, context.hikes, StoredTexts(context))
+    private val walk = walkSlots { WalkView(it, scene) }
     private val slots = Slots(
         savedHikes = { OfflinePart(offline) }, exports = { exports.Buttons(it) }, position = { PositionButton(position) },
         positionBar = { trek, scored -> PositionBar(position, trek, scored) }, hike = { HikeButton(position) }, here = position,
+        walkButton = walk.walkButton, overMap = walk.overMap,
     )
 
     val parts = AppParts(loader, ::scoreTrek, ::explainPoint, { OverviewView(it, scene).also(exports::follow) }, slots)
 }
+
+/** Small phones give an app 48 MB in all: heights kept for later must leave room for two 3D views. */
+internal fun heightCacheBytes(heap: Long) = (heap / 4).coerceAtMost(48L * 1024 * 1024)

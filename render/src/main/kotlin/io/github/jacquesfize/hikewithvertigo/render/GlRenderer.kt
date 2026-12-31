@@ -58,11 +58,7 @@ internal class GlRenderer(
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         // A new context: whatever was in the old one is gone
-        programs.clear()
-        meshes.clear()
-        lines.clear()
-        maps.clear()
-        pictures.clear()
+        forget()
         failed = false
         val number = IntArray(1)
         glGetIntegerv(GL_MAX_TEXTURE_SIZE, number, 0)
@@ -73,6 +69,17 @@ internal class GlRenderer(
         glGenVertexArrays(1, number, 0)
         emptyArray = number[0]
     }
+
+    /** Also called on the main thread once the graphics thread has ended: others may hold a closed view for long. */
+    fun forget() {
+        programs.clear()
+        meshes.clear()
+        lines.clear()
+        maps.clear()
+        pictures.clear()
+    }
+
+    internal val holds get() = meshes.size
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
         this.width = max(1, width)
@@ -122,13 +129,16 @@ internal class GlRenderer(
         glDisable(GL_BLEND)
         glDisable(GL_STENCIL_TEST)
         for (t in f.terrains) drawTerrain(f, t, projection)
+        f.models?.let { drawColors(f, it, projection) }
         // From here nothing writes depth: the order alone decides what is on top
         glDepthMask(false)
         glEnable(GL_BLEND)
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
+        f.band?.let { drawColors(f, it, projection, "FLAT") }
         f.trail?.let { drawTrail(f, it, projection) }
         f.ring?.let { drawRing(f, it, projection) }
         drawSprites(f, projection)
+        drawOverlays(f.overlays)
         glDepthMask(true)
         glBindVertexArray(0)
     }
@@ -186,6 +196,39 @@ internal class GlRenderer(
         glBindVertexArray(ids[0])
         // 32-bit: a grid of 340 x 340 has more corners than 16 bits can number
         glDrawElements(GL_TRIANGLES, mesh.indices.limit(), GL_UNSIGNED_INT, 0)
+    }
+
+    private fun drawColors(f: Frame, layer: ColorLayer, projection: FloatArray, vararg variants: String) {
+        if (layer.mesh.indices.limit() == 0) return
+        val p = program("color" + variants.joinToString(""), COLOR_VERTEX, COLOR_FRAGMENT, variants)
+        glUseProgram(p.id)
+        glUniformMatrix4fv(p["uView"], 1, false, f.camera.viewMatrix(layer.origin), 0)
+        glUniformMatrix4fv(p["uProjection"], 1, false, projection, 0)
+        glUniform3fv(p["uColors"], layer.colors.size, layer.colors.flatMap { rgb(it).asList() }.toFloatArray(), 0)
+        glUniform1f(p["uRelief"], layer.relief)
+        glUniform2f(p["uFog"], f.fogFrom.toFloat(), f.fogTo.toFloat())
+        glUniform3fv(p["uMist"], 1, rgb(MIST), 0)
+        drawMesh(layer.mesh)
+    }
+
+    private fun drawOverlays(overlays: List<Overlay>) {
+        if (overlays.isEmpty()) return
+        val p = program("overlay", OVERLAY_VERTEX, OVERLAY_FRAGMENT)
+        glUseProgram(p.id)
+        glDisable(GL_DEPTH_TEST)
+        // A few points that change with each move: sent directly, which only the default vertex array allows
+        glBindVertexArray(0)
+        glBindBuffer(GL_ARRAY_BUFFER, 0)
+        glEnableVertexAttribArray(0)
+        for (o in overlays) {
+            val c = rgb(o.color)
+            glUniform4f(p["uColor"], c[0], c[1], c[2], 1f)
+            val points = ByteBuffer.allocateDirect(o.points.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(o.points).flip()
+            glVertexAttribPointer(0, 2, GL_FLOAT, false, 0, points)
+            glDrawArrays(GL_TRIANGLE_FAN, 0, o.points.size / 2)
+        }
+        glDisableVertexAttribArray(0)
+        glEnable(GL_DEPTH_TEST)
     }
 
     private fun drawTrail(f: Frame, trail: TrailLayer, projection: FloatArray) {
@@ -289,7 +332,8 @@ internal class GlRenderer(
             glDeleteBuffers(ids.size - 1, ids, 1)
         }
         meshes.entries.removeIf { (mesh, ids) ->
-            terrains.none { it.mesh.ground === mesh || it.mesh.wall === mesh }.also { if (it) free(ids) }
+            val used = f?.models?.mesh === mesh || f?.band?.mesh === mesh || terrains.any { it.mesh.ground === mesh || it.mesh.wall === mesh }
+            (!used).also { if (it) free(ids) }
         }
         lines.entries.removeIf { (line, ids) -> (f?.trail?.geometry !== line && f?.ring?.geometry !== line).also { if (it) free(ids) } }
         maps.entries.removeIf { (image, id) ->

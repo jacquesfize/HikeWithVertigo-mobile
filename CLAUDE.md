@@ -12,8 +12,8 @@ For the detection method, map service pitfalls and design, read `web/CLAUDE.md` 
 | 1. Reference data | done |
 | 1. Shared contracts in Kotlin | done |
 | 2. In parallel: `:core`, `:data`, `:render`, `:app` | done |
-| 3. Assembly: first usable version | done, to be tried on a phone before step 4 |
-| 4. In parallel: walk, exports, offline hikes, GPS and alerts | to do |
+| 3. Assembly: first usable version | done |
+| 4. In parallel: walk, exports, offline hikes, GPS and alerts | done, never tried on a real phone |
 | 5. Finish. 6. Signed APK | to do |
 
 Update this table and the rest of this file with each step.
@@ -42,10 +42,10 @@ Update this table and the rest of this file with each step.
   invented trek for tests and previews. `Golden` (in `jvmTest`) reads the reference data.
 - `:data`: network, GPX reading, storage. Implements `HeightSource` and `OsmSource`.
 - `:render`: OpenGL ES 3 scenes. `Contracts.kt` is what `:app` sees; its `SceneSource` is implemented in `:app` over `:data`.
-- `:app`: Compose, exports, GPS.
+- `:app`: Compose, `exports/` (GPX, picture, PDF), `position/` (GPS, alert service), offline hikes, walk screen.
 
 Using them together (`Services.kt` in `:app` joins the modules, `state/Contracts.kt` says what the screens need,
-`Slots` in `ui/Parts.kt` keeps places for walk, exports, saved hikes and GPS):
+`Slots` in `ui/Parts.kt` holds walk, exports, saved hikes and GPS):
 
 - `runAnalysis(gpx, heights, osm)` then `scoreTrek(trek, settings)` is the whole computing. Progress comes from a background thread.
 - Create **one** `Http` for the whole app: it holds the request limits and the disk cache.
@@ -57,6 +57,8 @@ Using them together (`Services.kt` in `:app` joins the modules, `state/Contracts
 - Any view of the map may be asked for while no trail is loaded (a new hike opening, panels changing size): never
   work out a camera view then. This crashed once.
 - Only `content://` files are accepted from other apps: a plain path could point at our own private files.
+- `runAnalysis` carries on when terrain is missing and then finds **fewer** difficult sections. `WatchedHeights` tells;
+  a saved hike, or any hike without network, fails instead. Online, gaps are still accepted as in the web app.
 - Never compare coordinates by equality with recorded ones: `tan` and `ln` differ in the last digit from JavaScript.
 
 Versions are in `gradle/libs.versions.toml`. `compileSdk` is 37.2 because Compose refuses 37.0; the target stays 37.
@@ -73,6 +75,40 @@ Kotlin comes with AGP in Android modules: do not add the `kotlin-android` plugin
 - Alerts run in a foreground service started by the user. No permanent background location permission.
 - Requests must not reveal the route: only whole terrain blocks, standard tiles and 2 km squares.
 - Requests name the app (`HikeWithVertigo-Android/<version>`), with no personal contact and no `Referer`.
+
+## Pitfalls by feature
+
+Privacy:
+- Nothing may load while the camera stands where GPS following put it (`led` in `OverviewView`): requests would tell where
+  the person walks. Any new view that follows them needs the same rule.
+- `Overview.capture()` leaves the position out: pictures are made to be shared.
+- Exported files go through a `FileProvider` limited to `cache/exports/`, and do not stay there.
+
+Offline hikes (`SavedHikes`, `HikeSaver` in `:data`):
+- Every area a view may load belongs in `core/Areas.kt` (`allAreas`), or saving misses it. Only `stretchArea`, for walking
+  far past a section, is not saved: the walk then stops with a message.
+- Ask for `surroundingsArea` around the peak of the section, or it will not match what is saved.
+- Raise `FORMAT` in `SavedHikes.kt` when opening a hike needs other blocks or tiles.
+- "Complete" is worked out from the files present, never from the end of a download.
+
+GPS and alerts:
+- Stop GPS with `LocationManagerCompat.removeUpdates`: before Android 12 the plain one leaves it on.
+- Replay with `adb emu geo fix <lon> <lat>`, about 6 m every 2 s and without jumping back: jumps confuse the direction.
+
+3D and memory:
+- Test memory on the API 26 emulator: an app gets 48 MB of heap there. Two 3D views are alive during a walk.
+- Compose may hold a removed view for long: free everything when detached.
+- A 3D view over another needs `setZOrderMediaOverlay`.
+
+Texts: a new French strings file needs `tools:locale="fr"`. In a PDF, no `tnum` nor joined letters: they cannot be copied.
+
+## Known limits, for step 5
+
+- An exported GPX holds the smoothed trail, as in the web app: opened again, the example gives 440 m exposed instead of 601.
+- Online, terrain that fails to load lowers the result with a misleading notice (see `runAnalysis` above).
+- In steep bends of the walk, pieces of the coloured trail go under the rock: its straight pieces cut through the relief.
+- Memory is tight on small phones: 42 of 48 MB during a walk on API 26. Running out of it during the analysis would still crash.
+- `News.kt` does not tell about the features of step 4 yet.
 
 ## Reference data
 

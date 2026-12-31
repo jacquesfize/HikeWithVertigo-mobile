@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string name="walk_title">Le passage à hauteur des yeux</string>
+    <string name="walk_open">Voir le passage %1$d à pied</string>
+    <string name="walk_back">Revenir à la carte</string>
+    <string name="walk_play">Marche automatique</string>
+    <string name="walk_pause">Mettre en pause</string>
+    <string name="walk_forward">Avancer</string>
+    <string name="walk_backward">Reculer</string>
+    <string name="walk_position">Position dans le passage</string>
+    <string name="walk_in_section">Passage %1$d\u00a0: %2$s sur %3$s</string>
+    <string name="walk_outside">Hors passage, km\u00a0%1$s</string>
+    <string name="walk_trail_end">bout de la trace</string>
+    <string name="walk_notice_title">Vue à hauteur des yeux</string>
+    <string name="walk_notice_text">Vous allez voir le vide comme si vous étiez sur le sentier. Cela peut être désagréable. Vous pouvez revenir à la carte à tout moment.</string>
+    <string name="walk_notice_start">Voir à pied</string>
+    <string name="walk_notice_stay">Rester sur la carte</string>
+</resources>

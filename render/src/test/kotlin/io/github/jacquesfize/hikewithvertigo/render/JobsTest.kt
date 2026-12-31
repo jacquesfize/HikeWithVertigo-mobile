@@ -28,6 +28,13 @@ class JobsTest {
         assertEquals(listOf(true, false), loading)
     }
 
+    @Test fun `running out of memory is a failure, not a crash`() = runTest {
+        var errors = 0
+        Jobs(this) {}.run("detail", { errors++ }) { throw OutOfMemoryError() }
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, errors)
+    }
+
     @Test fun `ends loading when everything is cancelled`() = runTest {
         val loading = mutableListOf<Boolean>()
         val jobs = Jobs(this) { loading += it }

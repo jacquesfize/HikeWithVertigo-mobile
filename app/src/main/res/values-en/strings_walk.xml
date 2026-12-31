@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="walk_title">The section at eye level</string>
+    <string name="walk_open">See section %1$d on foot</string>
+    <string name="walk_back">Back to the map</string>
+    <string name="walk_play">Automatic walk</string>
+    <string name="walk_pause">Pause</string>
+    <string name="walk_forward">Forward</string>
+    <string name="walk_backward">Backward</string>
+    <string name="walk_position">Position in the section</string>
+    <string name="walk_in_section">Section %1$d: %2$s of %3$s</string>
+    <string name="walk_outside">Outside sections, km\u00a0%1$s</string>
+    <string name="walk_trail_end">end of the track</string>
+    <string name="walk_notice_title">Eye-level view</string>
+    <string name="walk_notice_text">You will see the drop as if you were standing on the path. This may be unpleasant. You can go back to the map at any time.</string>
+    <string name="walk_notice_start">View on foot</string>
+    <string name="walk_notice_stay">Stay on the map</string>
+</resources>

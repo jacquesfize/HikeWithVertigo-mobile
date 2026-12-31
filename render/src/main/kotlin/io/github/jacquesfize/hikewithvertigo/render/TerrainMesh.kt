@@ -37,7 +37,7 @@ internal fun sampleHeight(grid: HeightGrid, x: Double, y: Double): Double {
  * Kept in memory after the upload, to draw again if Android takes the graphics context away.
  */
 internal class MeshData(
-    /** Per vertex: x, height, z as floats, then the normal as 4 shorts. */
+    /** Per vertex: x, height, z as floats, then the normal as 3 shorts, and one for the colour number of a [MeshBuilder]. */
     val vertices: ByteBuffer,
     val indices: IntBuffer,
 ) {
@@ -107,8 +107,8 @@ internal fun buildTerrain(grid: HeightGrid, skirt: Boolean = false, around: Heig
     }
 
     val covered = around?.bounds
-    val indices = IntArray((w - 1) * (h - 1) * 6)
-    var n = 0
+    // Written once, where it stays: a list and its copy together are too much for the memory of a small phone
+    val indices = indexBuffer((w - 1) * (h - 1) * 6)
     for (r in 0 until h - 1) for (c in 0 until w - 1) {
         val a = r * w + c
         if (covered != null) {
@@ -120,15 +120,16 @@ internal fun buildTerrain(grid: HeightGrid, skirt: Boolean = false, around: Heig
         val d = a + w
         if (data[a + 1].isNaN() || data[d].isNaN()) continue
         if (!data[a].isNaN()) {
-            indices[n++] = a; indices[n++] = d; indices[n++] = a + 1
+            indices.put(a).put(d).put(a + 1)
         }
         if (!data[d + 1].isNaN()) {
-            indices[n++] = a + 1; indices[n++] = d; indices[n++] = d + 1
+            indices.put(a + 1).put(d).put(d + 1)
         }
     }
     vertices.flip()
+    indices.flip()
     val wall = if (skirt) buildWall(grid, heights, low - max(sizeX, sizeY).toFloat() * 0.03f, ::localX, ::localZ) else null
-    return TerrainMesh(b, origin, low, high, MeshData(vertices, indexBuffer(indices, n)), wall)
+    return TerrainMesh(b, origin, low, high, MeshData(vertices, indices), wall)
 }
 
 /** Closes the four sides so the terrain reads as a cut block. The x of a normal says how far down a vertex is, 0-1. */
@@ -156,12 +157,13 @@ private fun buildWall(grid: HeightGrid, top: FloatArray, base: Float, localX: (I
     return MeshData(vertices, indexBuffer(indices, n))
 }
 
-private fun vertexBuffer(count: Int): ByteBuffer = ByteBuffer.allocateDirect(count * MeshData.STRIDE).order(ByteOrder.nativeOrder())
+internal fun vertexBuffer(count: Int): ByteBuffer = ByteBuffer.allocateDirect(count * MeshData.STRIDE).order(ByteOrder.nativeOrder())
 
 private fun ByteBuffer.vertex(x: Float, y: Float, z: Float, nx: Double, ny: Double, nz: Double) {
     putFloat(x).putFloat(y).putFloat(z)
     putShort((nx * 32767).toInt().toShort()).putShort((ny * 32767).toInt().toShort()).putShort((nz * 32767).toInt().toShort()).putShort(0)
 }
 
-private fun indexBuffer(indices: IntArray, count: Int): IntBuffer =
-    ByteBuffer.allocateDirect(count * 4).order(ByteOrder.nativeOrder()).asIntBuffer().apply { put(indices, 0, count).flip() }
+private fun indexBuffer(count: Int): IntBuffer = ByteBuffer.allocateDirect(count * 4).order(ByteOrder.nativeOrder()).asIntBuffer()
+
+internal fun indexBuffer(indices: IntArray, count: Int): IntBuffer = indexBuffer(count).apply { put(indices, 0, count).flip() }
