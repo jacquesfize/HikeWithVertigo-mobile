@@ -201,6 +201,10 @@
     <string name="news_equipment_text">Les ponts, échelles et câbles connus d’OpenStreetMap sont dessinés sur le sentier. D’autres peuvent exister.</string>
     <string name="news_plants_title">Des arbres et des rochers en 3D</string>
     <string name="news_plants_text">En France, ils apparaissent de près sur la carte et dans la vue à pied. Ce décor approximatif ne change rien aux notes et peut cacher le vide\u00a0: un bouton permet de l’enlever.</string>
+    <string name="news_changed_title">Vos critères modifiés sont signalés</string>
+    <string name="news_changed_text">Quand vous avez réglé un critère vous-même, la carte et «\u00a0Démarrer la rando\u00a0» le rappellent, car le nombre de passages détectés en dépend.</string>
+    <string name="news_back_title">Votre randonnée reste ouverte</string>
+    <string name="news_back_text">Le bouton Retour du téléphone ne ferme plus la randonnée affichée.</string>
 
     <string name="menu_open">Menu</string>
     <string name="menu_close">Fermer le menu</string>

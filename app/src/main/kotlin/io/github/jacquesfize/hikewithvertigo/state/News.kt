@@ -21,6 +21,10 @@ class NewsItem(@param:StringRes val title: Int, @param:StringRes val text: Int)
 class News(val releases: List<Release>, val updated: Boolean)
 
 val RELEASES = listOf(
+    Release(4, "2026-12-31", listOf(
+        NewsItem(R.string.news_changed_title, R.string.news_changed_text),
+        NewsItem(R.string.news_back_title, R.string.news_back_text),
+    )),
     Release(3, "2026-12-31", listOf(
         NewsItem(R.string.news_plants_title, R.string.news_plants_text),
     )),

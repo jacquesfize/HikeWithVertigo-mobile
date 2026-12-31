@@ -190,6 +190,10 @@
     <string name="news_equipment_text">Bridges, ladders and cables known to OpenStreetMap are drawn on the path. Others may exist.</string>
     <string name="news_plants_title">Trees and rocks in 3D</string>
     <string name="news_plants_text">In France, they appear up close on the map and when a section is seen on foot. This approximate scenery changes nothing in the scores and may hide the drop: a button removes it.</string>
+    <string name="news_changed_title">Your changed factors are pointed out</string>
+    <string name="news_changed_text">When you have adjusted a factor yourself, the map and “Start the hike” remind you, because the number of sections detected depends on it.</string>
+    <string name="news_back_title">Your hike stays open</string>
+    <string name="news_back_text">The Back button of the phone no longer closes the hike on screen.</string>
 
     <string name="menu_open">Menu</string>
     <string name="menu_close">Close the menu</string>
