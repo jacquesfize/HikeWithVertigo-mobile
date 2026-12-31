@@ -73,7 +73,13 @@
     <string name="map_title">Carte 3D du parcours</string>
     <string name="map_empty_title">Voyez où le sentier longe le vide</string>
     <string name="map_empty_text">Ouvrez la trace d’une randonnée. Les passages difficiles pour une personne sujette au vertige apparaîtront sur le relief.</string>
-    <string name="map_layers">Fond de carte</string>
+    <string name="map_layers">Calques</string>
+    <string name="map_base">Fond de carte</string>
+    <string name="map_flat">Voir de dessus, en 2D</string>
+    <string name="map_slanted">Voir le relief, en 3D</string>
+    <string name="map_north">Remettre le nord en haut</string>
+    <string name="map_zoom_in">Zoomer</string>
+    <string name="map_zoom_out">Dézoomer</string>
     <string name="map_contours">Courbes de niveau</string>
     <string name="layer_ign">Plan IGN</string>
     <string name="layer_photo">Photo</string>

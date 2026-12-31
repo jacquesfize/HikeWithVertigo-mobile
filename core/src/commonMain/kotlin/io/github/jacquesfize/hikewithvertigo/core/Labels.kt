@@ -31,8 +31,8 @@ data class LabelArea(
     val top: Double,
     val right: Double,
     val bottom: Double,
-    /** Corner of the area covered by the map buttons. */
-    val taken: LabelBox? = null,
+    /** Parts of the area covered by the map buttons. */
+    val taken: List<LabelBox> = emptyList(),
 )
 
 /** Free space between two labels, and between a label and its place, dp. */
@@ -149,7 +149,7 @@ fun placeLabels(items: List<LabelItem>, area: LabelArea, trail: List<Point> = em
     val air = AIR * density
     val stem = STEM * density
     fun inside(b: LabelBox) = b.x >= area.left && b.y >= area.top && b.x + b.width <= area.right && b.y + b.height <= area.bottom &&
-        !(area.taken != null && overlap(area.taken, b, air))
+        area.taken.none { overlap(it, b, air) }
     val placed = LinkedHashMap<String, PlacedLabel>()
     for (item in items) {
         val sizes = buildList {
@@ -162,7 +162,11 @@ fun placeLabels(items: List<LabelItem>, area: LabelArea, trail: List<Point> = em
             // Between equal places the first one is kept, and full labels come first
             .minByOrNull { (b) -> trail.count { b.holds(it.x, it.y) } }
         if (best != null) placed[item.id] = best
-        else if (item.pinned && item.full != null) placed[item.id] = PlacedLabel(keepInside(spots(item, item.full, stem)[0], area), false)
+        else if (item.pinned && item.full != null) {
+            // Pushed inside, clear of the buttons when it can be: it holds buttons itself
+            val pushed = spots(item, item.full, stem).map { keepInside(it, area) }
+            placed[item.id] = PlacedLabel(pushed.firstOrNull(::inside) ?: pushed[0], false)
+        }
     }
     return placed
 }

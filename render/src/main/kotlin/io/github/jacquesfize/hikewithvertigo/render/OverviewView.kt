@@ -8,6 +8,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.view.MotionEvent
 import android.widget.FrameLayout
+import io.github.jacquesfize.hikewithvertigo.core.HeightAt
 import io.github.jacquesfize.hikewithvertigo.core.HeightGrid
 import io.github.jacquesfize.hikewithvertigo.core.Here
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
@@ -26,6 +27,7 @@ import io.github.jacquesfize.hikewithvertigo.core.overviewArea
 import io.github.jacquesfize.hikewithvertigo.core.sectionArea
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.max
@@ -73,6 +75,10 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     private var visiting = false
     private var layer = MapLayer.IGN
     private var contours = false
+    /** Seen from straight above. */
+    private var flat = false
+    /** Last direction of north told to the listener. */
+    private var north = Float.NaN
     private var hovered: Int? = null
     private var here: Here? = null
     private var hereAt: Vec3? = null
@@ -90,6 +96,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     private var insetTop = 0
     private var insetBottom = 0
     private var insetRight = 0
+    private var insetLeft = 0
     /** The camera already shows this hike: loading it again must not move it. */
     private var placed = false
 
@@ -108,7 +115,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         { base?.let { orbit.camera.distance + it.mesh.bounds.longestSide * 1.5 } ?: 0.0 }, ::redraw,
     )
     private val detail = Detail(scope, source, density, { orbit.camera }, ::detailBase, ::showPatch)
-    private val gestures = Gestures(context, density, orbit, ::onTap) {
+    private val gestures = Gestures(context, density, orbit, { !flat }, ::onTap) {
         endFollow()
         led = false
         redraw()
@@ -120,6 +127,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
             // On the way from the person to another place, a slow frame must not pass for a rest
             if (moving || following || led) detail.pause() else detail.schedule()
             altitudes.update()
+            reportNorth()
             reportSpots()
             return moving
         }
@@ -187,6 +195,26 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         altitudes.show(shown)
     }
 
+    override fun setFlat(flat: Boolean) {
+        if (flat == this.flat) return
+        this.flat = flat
+        // Around the person the camera stays where following put it, so nothing loads: see [led]
+        orbit.flatten(flat, reframe = trail != null && !led)
+        redraw()
+    }
+
+    override fun zoom(k: Double) {
+        if (trail == null) return
+        orbit.zoom(k)
+        redraw()
+    }
+
+    override fun faceNorth() {
+        if (trail == null) return
+        orbit.faceNorth()
+        redraw()
+    }
+
     override fun select(section: Section?) {
         val same = section?.id == selected?.id && !visiting
         selected = section
@@ -237,11 +265,12 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         redraw()
     }
 
-    override fun setInsets(top: Int, bottom: Int, right: Int) {
-        if (top == insetTop && bottom == insetBottom && right == insetRight) return
+    override fun setInsets(top: Int, bottom: Int, right: Int, left: Int) {
+        if (top == insetTop && bottom == insetBottom && right == insetRight && left == insetLeft) return
         insetTop = top
         insetBottom = bottom
         insetRight = right
+        insetLeft = left
         applySize(width, height)
         redraw()
     }
@@ -357,7 +386,8 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         val middle = p.seen && abs(p.x - (camera.width / 2 - camera.offsetX)) < camera.width * freeAcross / 4 &&
             abs(p.y - (camera.height / 2 - camera.offsetY)) < camera.height * free / 4
         if (middle && near) return
-        val offset = (camera.position - camera.target) * if (near) 1.0 else min(1.0, FOLLOW_FROM / camera.distance)
+        // A zoom or a turn under way still counts
+        val offset = orbit.offset.let { it * if (near) 1.0 else min(1.0, FOLLOW_FROM / it.length) }
         near = true
         led = true
         visiting = true
@@ -444,11 +474,11 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
 
     private val free get() = if (height == 0) 1.0 else max(0.35, 1 - (insetTop + insetBottom).toDouble() / height)
 
-    private val freeAcross get() = if (width == 0) 1.0 else max(0.5, 1 - insetRight.toDouble() / width)
+    private val freeAcross get() = if (width == 0) 1.0 else max(0.5, 1 - (insetLeft + insetRight).toDouble() / width)
 
     private fun applySize(width: Int, height: Int) {
         if (width == 0 || height == 0) return
-        orbit.resize((width / density).toDouble(), (height / density).toDouble(), (insetBottom - insetTop) / 2.0 / density, insetRight / 2.0 / density, ready = trail != null)
+        orbit.resize((width / density).toDouble(), (height / density).toDouble(), (insetBottom - insetTop) / 2.0 / density, (insetRight - insetLeft) / 2.0 / density, ready = trail != null)
     }
 
     private fun showSelection(smooth: Boolean) {
@@ -462,12 +492,17 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     /** A section of older settings may point past the trail. */
     private fun usable(section: Section?) = section?.takeIf { it.end < (trail?.points?.size ?: 0) }
 
+    /** Shows all [points] from a side and a height, or from straight above with north up. */
+    private fun framed(points: List<Vec3>, target: Vec3, from: Direction, elevation: Int, closest: Double, heightAt: HeightAt, margin: Double) =
+        if (flat) frameView(orbit.camera, points, target, Direction(0.0, -1.0), 88, closest, { _, _ -> Double.NaN }, margin, free, freeAcross)
+        else frameView(orbit.camera, points, target, from, elevation, closest, heightAt, margin, free, freeAcross)
+
     private fun wholeTrail(): View {
         val b = trek!!.bounds
         val points = trail!!.points
         val middle = (points.minOf { it.y } + points.maxOf { it.y }) / 2
         val target = toWorld((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, middle)
-        return frameView(orbit.camera, points, target, Direction(0.0, -1.0), 48, 300.0, { _, _ -> Double.NaN }, 1.2, free, freeAcross)
+        return framed(points, target, Direction(0.0, -1.0), 48, 300.0, { _, _ -> Double.NaN }, 1.2)
     }
 
     private fun sectionView(section: Section): View {
@@ -484,9 +519,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         }
         val target = peak.copy(y = peak.y - ((peak.y - below[1].y) / 2).coerceIn(0.0, 35.0))
         // A quarter view shows depth better than facing the slope straight on
-        return frameView(
-            orbit.camera, points.subList(section.start, section.end + 1) + below, target, out.turned(25 * PI / 180), 24, 260.0, ground, 1.2, free, freeAcross,
-        )
+        return framed(points.subList(section.start, section.end + 1) + below, target, out.turned(25 * PI / 180), 24, 260.0, ground, 1.2)
     }
 
     /** From beside the trail, on the lower side, where nothing stands in front. */
@@ -497,7 +530,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         // A quarter view shows a shape better than its side
         val from = Direction(h.y * lower - h.x * 0.6, -h.x * lower - h.y * 0.6)
         val target = trail!!.points[index].let { it.copy(y = it.y + 4) }
-        return frameView(orbit.camera, listOf(target), target, from, 25, 110.0, ground, free = free, freeAcross = freeAcross)
+        return framed(listOf(target), target, from, 25, 110.0, ground, 1.15)
     }
 
     /** A stretch of trail seen from a given side, high enough for its sections to stand apart. */
@@ -509,7 +542,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         )
         val length = hypot(side.x, side.y)
         val direction = if (length > 1) Direction(side.x / length, side.y / length) else Direction(0.0, -1.0)
-        return frameView(orbit.camera, points, target, direction, 46, 260.0, ground, 1.5, free, freeAcross)
+        return framed(points, target, direction, 46, 260.0, ground, 1.5)
     }
 
     // Drawing
@@ -552,6 +585,14 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         // Above the rest: where am I is the first question
         if (!capturing) hereAt?.let { add(Sprite(if (here?.fresh == true) Pictures.HERE else Pictures.HERE_OLD, it, HERE * density, HERE * density, hidden = Hidden.SHOWN)) }
         hovered?.let(points::getOrNull)?.let { add(Sprite(Pictures.DOT, it, DOT * density, DOT * density, hidden = Hidden.SHOWN)) }
+    }
+
+    private fun reportNorth() {
+        val back = orbit.camera.position - orbit.camera.target
+        val now = (atan2(back.x, back.z) * 180 / PI).toFloat()
+        if (abs(now - north) < 0.5f) return
+        north = now
+        listener?.onNorth(now)
     }
 
     /** Tells where the trail and the hardest point of each section stand on screen. */

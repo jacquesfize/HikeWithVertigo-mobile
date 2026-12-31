@@ -21,7 +21,7 @@ private const val DOUBLE_TAP_ZOOM = 2.0
  * Works in dp, like the camera.
  */
 internal class Gestures(
-    context: Context, private val density: Float, private val orbit: Orbit,
+    context: Context, private val density: Float, private val orbit: Orbit, private val canTilt: () -> Boolean,
     private val onTap: (x: Double, y: Double) -> Unit, private val onMove: () -> Unit,
 ) {
     private enum class Mode { IDLE, PRESS, PAN, PAIR, PINCH, TILT }
@@ -118,7 +118,7 @@ internal class Gestures(
         val moves = now.zip(start) { a, b -> Finger(a.x - b.x, a.y - b.y) }
         val sizes = moves.map { hypot(it.x, it.y) }
         if (sizes.max() < SLOP) return
-        val together = moves.all { abs(it.y) > 2 * abs(it.x) } && moves[0].y * moves[1].y > 0
+        val together = canTilt() && moves.all { abs(it.y) > 2 * abs(it.x) } && moves[0].y * moves[1].y > 0
         // One finger often starts a little before the other: wait a moment for it
         if (sizes.min() < SLOP / 3 && sizes.max() < SLOP * 2) return
         val a = middle(now)

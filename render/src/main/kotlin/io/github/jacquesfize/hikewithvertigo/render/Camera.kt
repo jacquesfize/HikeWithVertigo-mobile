@@ -154,7 +154,7 @@ internal fun frameView(
     val tanV = camera.tan / margin * free
     val tanH = camera.tan / margin * camera.aspect * freeAcross
     lateinit var view: View
-    for (degrees in elevation..70 step 6) {
+    for (degrees in elevation..max(70, elevation) step 6) {
         val e = degrees * PI / 180
         val back = Vec3(from.x * cos(e), sin(e), -from.y * cos(e)).normalized()
         val right = (Vec3(0.0, 1.0, 0.0) cross back).normalized()

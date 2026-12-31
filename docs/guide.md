@@ -20,6 +20,9 @@ optimiste. Touchez **Réessayer** quand le réseau est meilleur.
 
 - **Carte 3D** : un doigt la déplace, deux doigts zooment et tournent. Touchez un passage pour vous en approcher.
   Pour le désélectionner, touchez la croix de son étiquette ou la carte à côté du sentier : la vue ne bouge pas.
+- **Boutons à gauche de la carte** : la boussole remet le nord en haut, **2D** montre le parcours de dessus et **3D** le relief,
+  **+** et **−** zooment.
+- **Calques** : choisissez le fond de carte (Plan IGN, Photo, OpenStreetMap) et affichez les courbes de niveau.
 - **Profil** : glissez le doigt dessus pour situer un point sur la carte.
 - **Détails** : en portrait, balayez le bloc du bas vers le haut. En paysage, ils sont à gauche de la
   carte ; la flèche en haut du panneau les cache ou les ramène.

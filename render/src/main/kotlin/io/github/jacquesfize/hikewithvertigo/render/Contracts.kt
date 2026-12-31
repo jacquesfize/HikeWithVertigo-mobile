@@ -27,6 +27,8 @@ interface OverviewListener {
     fun onSelect(sectionId: String) {}
     /** The map was tapped away from every section. */
     fun onTapBeside() {}
+    /** Which way north points on screen, degrees clockwise from the top. */
+    fun onNorth(degrees: Float) {}
     /** After each move: one spot per section, and x, y pairs of points along the trail, pixels. */
     fun onSpots(spots: List<Spot>, trail: FloatArray) {}
     fun onLoading(loading: Boolean) {}
@@ -44,6 +46,12 @@ interface Overview {
     fun setLayer(layer: MapLayer)
     /** Draws lines of equal altitude on the terrain. */
     fun setContours(shown: Boolean)
+    /** Looks straight down with north up, also for the places asked for later; false looks from the side again. */
+    fun setFlat(flat: Boolean)
+    /** Comes closer (2 = twice) or goes away (0.5). Keeps following the person, unlike their fingers. */
+    fun zoom(k: Double)
+    /** Turns the map until north is up. */
+    fun faceNorth()
     /** Highlights the section and moves the camera to it; null shows the whole trail. */
     fun select(section: Section?)
     /** Removes the highlight and leaves the camera where it is. */
@@ -58,7 +66,7 @@ interface Overview {
      */
     fun setHere(here: Here?, follow: Boolean)
     /** What panels cover on each side, pixels: the view is centred in between. */
-    fun setInsets(top: Int, bottom: Int, right: Int = 0)
+    fun setInsets(top: Int, bottom: Int, right: Int = 0, left: Int = 0)
     /** What the panels leave free, without them and without the position of the person. Null while there is nothing to show, or while another map is loading. */
     suspend fun capture(): Bitmap?
 }

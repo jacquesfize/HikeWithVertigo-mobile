@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -61,6 +64,11 @@ import io.github.jacquesfize.hikewithvertigo.state.TrekUiState
 import io.github.jacquesfize.hikewithvertigo.state.TrekViewModel
 
 private val Margin = 10.dp
+/** Between two buttons of the map. */
+private val Gap = 6.dp
+
+/** What one press of a zoom button does. */
+private const val ZOOM = 1.6
 
 /** Who must be named on a 3D view, map first, then terrain when it comes from elsewhere. */
 @Composable
@@ -95,6 +103,8 @@ internal fun MapArea(
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<SceneError?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
+    // Read only while drawing: it changes with every move of the fingers
+    val north = remember { mutableFloatStateOf(0f) }
     var overview by remember { mutableStateOf<Overview?>(null) }
     val title = stringResource(R.string.map_title)
 
@@ -106,6 +116,7 @@ internal fun MapArea(
                     override fun onSelect(sectionId: String) = model.select(sectionId)
                     override fun onTapBeside() = model.unselect()
                     override fun onSpots(spots: List<Spot>, trail: FloatArray) { spots(MapSpots(spots, trail)) }
+                    override fun onNorth(degrees: Float) { north.floatValue = degrees }
                     override fun onLoading(loading: Boolean) { loading(loading) }
                     override fun onError(error: SceneError) { error(error) }
                     override fun onFollowEnd() { parts.slots.here?.onFollowEnd() }
@@ -137,17 +148,31 @@ internal fun MapArea(
     var foot by remember { mutableStateOf(IntSize.Zero) }
     val covered = with(density) { top + bar.height.toDp() to safe.calculateBottomPadding() + foot.height.toDp() }
     val beside = with(density) { right.roundToPx() } + tools.width
-    LaunchedEffect(overview, covered, beside) { with(density) { overview?.setInsets(covered.first.roundToPx(), covered.second.roundToPx(), beside) } }
+    // Bottom left, where the thumb reaches and no other button stands
+    val room = maxHeight - covered.first - covered.second
+    // A narrow phone also needs room above them for the label of the chosen section
+    val needed = (Touch + Gap) * 4 + Gap + if (maxWidth < 400.dp) 120.dp else 0.dp
+    val columns = if (room < needed) 2 else 1
+    val steer = DpSize((Touch + Gap) * columns - Gap, (Touch + Gap) * (4 / columns) - Gap)
+    val steerTop = maxHeight - covered.second - Gap - steer.height
+    LaunchedEffect(overview, covered, beside, left, steer) {
+        with(density) { overview?.setInsets(covered.first.roundToPx(), covered.second.roundToPx(), beside, (left + steer.width).roundToPx()) }
+    }
     val area = with(density) {
         val corner = tools.width.toDp().value to tools.height.toDp().value
         LabelArea(
             (left - 2.dp).value.toDouble(), covered.first.value + 6.0, (maxWidth - right + 2.dp).value.toDouble(), (maxHeight - covered.second).value - 6.0,
-            LabelBox((maxWidth - right).value - corner.first.toDouble(), top.value.toDouble(), corner.first.toDouble(), corner.second.toDouble()),
+            listOf(
+                LabelBox((maxWidth - right).value - corner.first.toDouble(), top.value.toDouble(), corner.first.toDouble(), corner.second.toDouble()),
+                LabelBox(left.value.toDouble(), steerTop.value.toDouble(), steer.width.value.toDouble(), steer.height.value.toDouble()),
+            ),
         )
     }
     SpotLabels(
         { spots }, state.sections, state.selected, { trek.analysis.samples[it.peak].ele }, area, model::select, model::unselect, model::visit, parts.slots.walkButton,
     )
+
+    Steering(overview, state.flat, model::setFlat, { north.floatValue }, columns, Modifier.offset(left, steerTop))
 
     Row(Modifier.fillMaxWidth().padding(start = left, end = right, top = top), Arrangement.spacedBy(8.dp)) {
         // Where the panel was. The menu comes with it: a phone held sideways has no room for one more button on the right
@@ -156,11 +181,10 @@ internal fun MapArea(
             if (onMenu != null) RoundButton(AppIcon.MENU, stringResource(R.string.menu_open), onMenu, Modifier.panel())
         }
         // Before the buttons in the reading order
-        MapBar(state, model, wide = this@BoxWithConstraints.maxWidth >= 560.dp, Modifier.weight(1f).onSizeChanged { bar = it })
+        MapBar(state, model, Modifier.weight(1f).onSizeChanged { bar = it })
         // The button that comes and goes is last, so that the others never move
-        Column(Modifier.onSizeChanged { tools = it }, Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.onSizeChanged { tools = it }, Arrangement.spacedBy(Gap)) {
             if (onMenu != null && onDetails == null && !fullscreen) RoundButton(AppIcon.MENU, stringResource(R.string.menu_open), onMenu, Modifier.panel())
-            ToggleButton(AppIcon.CONTOURS, stringResource(R.string.map_contours), state.contours, model::setContours)
             RoundButton(
                 if (fullscreen) AppIcon.FULLSCREEN_EXIT else AppIcon.FULLSCREEN,
                 stringResource(if (fullscreen) R.string.map_leave_fullscreen else R.string.map_fullscreen), { onFullscreen(!fullscreen) }, Modifier.panel(),
@@ -196,6 +220,7 @@ private fun Follow(map: Overview?, state: TrekUiState, trek: OpenTrek, scored: S
     val levels by rememberUpdatedState(scored)
     LaunchedEffect(map, state.layer, attempt) { map?.setLayer(state.layer) }
     LaunchedEffect(map, state.contours) { map?.setContours(state.contours) }
+    LaunchedEffect(map, state.flat) { map?.setFlat(state.flat) }
     LaunchedEffect(map, trek, attempt) { map?.setTrek(trek.analysis, levels) }
     LaunchedEffect(map, scored) { map?.setLevels(scored) }
     LaunchedEffect(map, trek, state.move, attempt) {
@@ -210,17 +235,29 @@ private fun Follow(map: Overview?, state: TrekUiState, trek: OpenTrek, scored: S
     LaunchedEffect(map) { model.hovered.collect { map?.hover(it) } }
 }
 
+/** Moves the view with one finger, for those who do not know the gestures or cannot make them. */
+@Composable
+private fun Steering(map: Overview?, flat: Boolean, onFlat: (Boolean) -> Unit, north: () -> Float, columns: Int, modifier: Modifier) =
+    Column(modifier, Arrangement.spacedBy(Gap)) {
+        val buttons = listOf<@Composable () -> Unit>(
+            { CompassButton(stringResource(R.string.map_north), north) { map?.faceNorth() } },
+            // Names the view it leads to
+            { WordButton(if (flat) "3D" else "2D", stringResource(if (flat) R.string.map_slanted else R.string.map_flat)) { onFlat(!flat) } },
+            { RoundButton(AppIcon.PLUS, stringResource(R.string.map_zoom_in), { map?.zoom(ZOOM) }, Modifier.panel()) },
+            { RoundButton(AppIcon.MINUS, stringResource(R.string.map_zoom_out), { map?.zoom(1 / ZOOM) }, Modifier.panel()) },
+        )
+        for (line in buttons.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(Gap)) { for (button in line) button() }
+    }
+
 /** Base map and steps from one section to the next. */
 @Composable
-private fun MapBar(state: TrekUiState, model: TrekViewModel, wide: Boolean, modifier: Modifier) =
+private fun MapBar(state: TrekUiState, model: TrekViewModel, modifier: Modifier) =
     FlowRow(modifier, Arrangement.spacedBy(8.dp), Arrangement.spacedBy(6.dp)) {
         val layers = listOf(
             Option(MapLayer.IGN, stringResource(R.string.layer_ign)), Option(MapLayer.PHOTO, stringResource(R.string.layer_photo)),
             Option(MapLayer.OSM, stringResource(R.string.layer_osm)),
         )
-        val legend = stringResource(R.string.map_layers)
-        if (wide && !largeText()) SegmentedControl(legend, layers, state.layer, model::setLayer, Modifier.widthIn(max = 420.dp))
-        else DropdownButton(legend, layers, state.layer, model::setLayer)
+        LayersButton(layers, state.layer, model::setLayer, state.contours, model::setContours)
 
         val count = state.sections.size
         if (count == 0) return@FlowRow
@@ -241,8 +278,8 @@ private fun MapBar(state: TrekUiState, model: TrekViewModel, wide: Boolean, modi
 @Composable
 private fun ProfilePanel(state: TrekUiState, trek: OpenTrek, scored: ScoredTrek, model: TrekViewModel, here: ShownHere?, room: Dp, modifier: Modifier) =
     Column(modifier.fillMaxWidth().panel().padding(start = 8.dp, end = 4.dp, bottom = 4.dp)) {
-        // A phone held sideways has no room for the map, its buttons and the profile, nor has very large text: it starts folded there
-        val tight = room < 480.dp || largeText()
+        // A small phone, or one held sideways, has no room for the map, its buttons and the profile, nor has very large text: it starts folded there
+        val tight = room < 700.dp || largeText()
         var shown by rememberSaveable(tight) { mutableStateOf(!tight) }
         val formats = rememberFormats()
         val legend = stringResource(R.string.map_legend)

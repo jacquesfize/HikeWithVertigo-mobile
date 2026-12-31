@@ -46,6 +46,9 @@ internal enum class AppIcon(private val drawing: String) {
     MENU("M4 6h16M4 12h16M4 18h16"),
     CLOSE("M6 6l12 12M18 6L6 18"),
     WALK("M13.5 5.4a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6zM12.5 8.5L10.5 14l3.5 2.5V21M10.5 14L8 21M12.5 8.5L8.5 10 7 13M12.5 8.5l2.5 3.5 3 1"),
+    LAYERS("M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"),
+    PLUS("M12 5v14M5 12h14"),
+    MINUS("M5 12h14"),
     PLAY("M8 5.5v13l10.5-6.5z"),
     PAUSE("M9 6v12M15 6v12");
 

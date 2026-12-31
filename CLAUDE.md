@@ -58,6 +58,7 @@ Using them together (`Services.kt` in `:app` joins the modules, `state/Contracts
 - `OverviewView` loads when attached and frees everything when detached. `onSelect` only reports a tap: the app must then
   call `select()`, and after `setTrek`, which clears the selection. The same trek instance again only updates the scores.
 - A hike opens with no section selected, unlike the web app. `unselect()` leaves the camera in place, `select(null)` shows the whole trail.
+- The zoom, compass and 2D buttons do not end following, unlike the fingers: `led` must stay, so that nothing loads around the person.
 - `OverviewView` recycles the bitmaps given by `SceneSource.map`: give a new one each time, never a cached one.
 - Any view of the map may be asked for while no trail is loaded (a new hike opening, panels changing size): never
   work out a camera view then. This crashed once.

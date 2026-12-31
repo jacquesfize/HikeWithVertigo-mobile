@@ -1,5 +1,6 @@
 package io.github.jacquesfize.hikewithvertigo.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,6 +22,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,9 +34,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +53,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import io.github.jacquesfize.hikewithvertigo.R
 
 /** Smallest height of anything to touch. */
 internal val Touch = 48.dp
@@ -87,15 +97,6 @@ internal fun RoundButton(icon: AppIcon, label: String, onClick: () -> Unit, modi
     modifier.size(Touch).clip(Corners).clickable(enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
     contentAlignment = Alignment.Center,
 ) { AppIcon(icon, tint = if (enabled) tint else tint.copy(alpha = 0.4f)) }
-
-/** Button of the map that stays pressed. */
-@Composable
-internal fun ToggleButton(icon: AppIcon, label: String, pressed: Boolean, onChange: (Boolean) -> Unit) = Box(
-    Modifier.size(Touch).clip(Corners).background(if (pressed) Palette.Primary else Palette.Panel)
-        .border(1.dp, if (pressed) Palette.PrimaryDark else Palette.Line, Corners)
-        .toggleable(pressed, role = Role.Switch, onValueChange = onChange).semantics { contentDescription = label },
-    contentAlignment = Alignment.Center,
-) { AppIcon(icon, tint = if (pressed) Color.White else Palette.Ink) }
 
 internal class Option<T>(val value: T, val label: String)
 
@@ -153,5 +154,81 @@ internal fun <T> DropdownButton(legend: String, options: List<Option<T>>, chosen
                 )
             }
         }
+    }
+}
+
+/** Base map, and what is drawn over it. Stays open, so that each choice is seen on the map behind. */
+@Composable
+internal fun <T> LayersButton(maps: List<Option<T>>, chosen: T, onChoose: (T) -> Unit, contours: Boolean, onContours: (Boolean) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val name = stringResource(R.string.map_layers)
+    val current = maps.first { it.value == chosen }.label
+    Box {
+        Row(
+            Modifier.panel().clickable(role = Role.DropdownList) { open = true }.heightIn(min = Touch).padding(horizontal = 8.dp)
+                .semantics(mergeDescendants = true) { stateDescription = current },
+            Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+        ) {
+            AppIcon(AppIcon.LAYERS)
+            Text(name, style = Type.Small, fontWeight = FontWeight.Bold)
+        }
+        if (open) Popup(
+            offset = IntOffset(0, with(LocalDensity.current) { (Touch + 4.dp).roundToPx() }),
+            onDismissRequest = { open = false }, properties = PopupProperties(focusable = true),
+        ) {
+            Column(Modifier.widthIn(min = 200.dp, max = 280.dp).width(IntrinsicSize.Max).panel(Palette.Ink).padding(3.dp)) {
+                val padding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                val legend = stringResource(R.string.map_base)
+                Text(legend, Modifier.padding(start = 12.dp, top = 6.dp).clearAndSetSemantics {}, Palette.InkSoft, style = Type.Tiny, fontWeight = FontWeight.SemiBold)
+                Column(Modifier.selectableGroup().semantics { contentDescription = legend }) {
+                    for (o in maps) OptionBox(o, o.value == chosen, onChoose, Modifier.fillMaxWidth().heightIn(min = Touch), Alignment.CenterStart, padding)
+                }
+                Separator(Modifier.padding(vertical = 3.dp))
+                Row(
+                    Modifier.fillMaxWidth().clip(Inner).toggleable(contours, role = Role.Switch, onValueChange = onContours).heightIn(min = Touch).padding(padding),
+                    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+                ) {
+                    AppIcon(AppIcon.CONTOURS)
+                    Text(stringResource(R.string.map_contours), Modifier.weight(1f), style = Type.Small, fontWeight = FontWeight.SemiBold)
+                    // The row says its state to screen readers
+                    Switch(
+                        contours, null,
+                        colors = SwitchDefaults.colors(
+                            checkedTrackColor = Palette.PrimaryDark, uncheckedTrackColor = Palette.Panel,
+                            uncheckedThumbColor = Palette.InkSoft, uncheckedBorderColor = Palette.InkSoft,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Button of the map with a word for a picture; [label] says it to screen readers. */
+@Composable
+internal fun WordButton(word: String, label: String, onClick: () -> Unit) = Box(
+    Modifier.panel().size(Touch).clickable(role = Role.Button, onClick = onClick).clearAndSetSemantics {
+        contentDescription = label
+        role = Role.Button
+        onClick { onClick(); true }
+    },
+    contentAlignment = Alignment.Center,
+) {
+    // The button keeps its size, so the word must too
+    Text(word, style = Type.Body.copy(fontSize = with(LocalDensity.current) { 16.dp.toSp() }), fontWeight = FontWeight.Bold)
+}
+
+/** Needle whose red end points north. [north] is read while drawing only. */
+@Composable
+internal fun CompassButton(label: String, north: () -> Float, onClick: () -> Unit) = Box(
+    Modifier.panel().size(Touch).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+    contentAlignment = Alignment.Center,
+) {
+    Canvas(Modifier.size(28.dp).graphicsLayer { rotationZ = north() }) {
+        val (x, y) = center
+        val half = 5.dp.toPx()
+        fun end(tip: Float) = Path().apply { moveTo(x, tip); lineTo(x + half, y); lineTo(x - half, y); close() }
+        drawPath(end(0f), Palette.level(3))
+        drawPath(end(size.height), Palette.InkSoft)
     }
 }

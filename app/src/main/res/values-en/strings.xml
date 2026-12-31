@@ -69,7 +69,13 @@
     <string name="map_title">3D map of the route</string>
     <string name="map_empty_title">See where the path runs beside a drop</string>
     <string name="map_empty_text">Open the track of a hike. Sections that may be hard for someone with a fear of heights will appear on the terrain.</string>
-    <string name="map_layers">Base map</string>
+    <string name="map_layers">Layers</string>
+    <string name="map_base">Base map</string>
+    <string name="map_flat">View from above, in 2D</string>
+    <string name="map_slanted">View the terrain, in 3D</string>
+    <string name="map_north">Turn north up</string>
+    <string name="map_zoom_in">Zoom in</string>
+    <string name="map_zoom_out">Zoom out</string>
     <string name="map_contours">Contour lines</string>
     <string name="layer_ign">IGN map</string>
     <string name="layer_photo">Photo</string>

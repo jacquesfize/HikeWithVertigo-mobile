@@ -151,7 +151,7 @@ private fun FullLabel(
         Text(section.reasons.firstOrNull()?.let { formats.criterion(it) } ?: formats.level(section.level), style = Type.Tiny, fontWeight = FontWeight.Bold)
     }
     Row(
-        Modifier.background(Palette.Panel, Corners).border(2.dp, Palette.Primary, Corners).widthIn(max = 316.dp).padding(6.dp),
+        Modifier.background(Palette.Panel, Corners).border(2.dp, Palette.Primary, Corners).widthIn(max = if (brief) 316.dp else 268.dp).padding(6.dp),
         Arrangement.spacedBy(8.dp),
     ) {
         Text(
@@ -169,7 +169,11 @@ private fun FullLabel(
                 style = Type.Tiny,
             )
         }
-        walkButton?.invoke(section)
-        RoundButton(AppIcon.CLOSE, stringResource(R.string.passage_leave), onUnselect)
+        // One above the other, or a narrow phone could not hold the label between the buttons of the map
+        val buttons = @Composable {
+            walkButton?.invoke(section)
+            RoundButton(AppIcon.CLOSE, stringResource(R.string.passage_leave), onUnselect)
+        }
+        if (brief) buttons() else Column { buttons() }
     }
 }

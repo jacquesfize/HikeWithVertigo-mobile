@@ -255,6 +255,7 @@ class TrekViewModelTest {
         first.select("220-232")
         first.setLayer(MapLayer.PHOTO)
         first.setContours(true)
+        first.setFlat(true)
         files.read.clear()
 
         val second = model(saved)
@@ -264,6 +265,7 @@ class TrekViewModelTest {
         assertEquals("220-232", state.selected?.id)
         assertIs<MapMove.ToSection>(state.move)
         assertEquals(MapLayer.PHOTO to true, state.layer to state.contours)
+        assertEquals(true, state.flat)
 
         second.unselect()
         assertNull(model(saved).also { advanceUntilIdle() }.state.value.selected)

@@ -50,6 +50,47 @@ class CameraTest {
         near(p.y, (1 - clip[1] / clip[3]) / 2 * c.height, 0.01)
     }
 
+    @Test fun `presses on the zoom button add up, even before the view has settled`() {
+        for (animated in listOf(false, true)) {
+            val o = orbit(animated)
+            val before = o.camera.distance
+            o.zoom(2.0)
+            o.update(0.1)
+            o.zoom(2.0)
+            repeat(20) { o.update(0.1) }
+            near(before / 4, o.camera.distance, 1.0)
+            near(0.0, o.camera.target.length, 1.0)
+            repeat(20) { o.zoom(2.0) }
+            repeat(20) { o.update(0.1) }
+            near(80.0, o.camera.distance, 1.0)
+        }
+    }
+
+    @Test fun `looks straight down with north up, then from the side again`() {
+        val o = orbit()
+        o.grab(200.0, 400.0)
+        o.drag(200.0, 400.0, 200.0, 400.0, turn = 1.0)
+        val distance = o.camera.distance
+        o.flatten(true, reframe = true)
+        val back = (o.camera.position - o.camera.target).normalized()
+        assertTrue(back.y > 0.999)
+        near(0.0, atan2(back.x, back.z), 1e-3)
+        near(distance, o.camera.distance, 1.0)
+        o.flatten(false, reframe = true)
+        assertTrue((o.camera.position - o.camera.target).normalized().y in 0.6..0.8)
+    }
+
+    @Test fun `the compass turns north up and keeps the place`() {
+        val o = orbit()
+        o.grab(200.0, 400.0)
+        o.drag(200.0, 400.0, 200.0, 400.0, turn = 2.0)
+        val target = o.camera.target
+        o.faceNorth()
+        near(0.0, o.camera.position.x - o.camera.target.x, 1.0)
+        assertTrue(o.camera.position.z > o.camera.target.z)
+        near(0.0, (o.camera.target - target).length, 1.0)
+    }
+
     @Test fun `the ground follows one finger`() {
         val o = orbit()
         val held = o.groundAt(150.0, 500.0)

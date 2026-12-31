@@ -294,6 +294,32 @@ class OverviewViewTest {
         assertEquals(whole, main { map.camera.distance }, 1.0)
     }
 
+    @Test fun theViewFromAboveHoldsForTheNextPlaces() {
+        fun height() = main { (map.camera.position - map.camera.target).normalized().y }
+        main { map.setFlat(true) }
+        rest()
+        assertTrue(height() > 0.99)
+        main { map.select(activity.fixture.second.sections[0]) }
+        rest()
+        assertTrue(height() > 0.99)
+        assertDrawn()
+        main { map.setFlat(false) }
+        rest()
+        assertTrue(height() < 0.95)
+    }
+
+    @Test fun theButtonsKeepFollowingAndLoadNothing() {
+        main { map.setHere(Here(500.0, 0.0, 15.0), follow = true) }
+        rest()
+        val before = requests()
+        val distance = main { map.camera.distance }
+        main { map.zoom(2.0); map.faceNorth(); map.setFlat(true) }
+        rest()
+        assertTrue(main { map.camera.distance } < distance * 0.7)
+        assertEquals(before, requests())
+        assertTrue("follow end" !in activity.events)
+    }
+
     @Test fun aNewHikeMayOpenWhileASectionIsShown() {
         main { map.select(activity.fixture.second.sections[0]) }
         rest()

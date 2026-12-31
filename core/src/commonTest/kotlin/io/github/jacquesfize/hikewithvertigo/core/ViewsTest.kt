@@ -153,8 +153,16 @@ class LabelsTest {
 
     @Test fun keepsLabelsAwayFromTheMapButtons() {
         val taken = LabelBox(350.0, 0.0, 50.0, 140.0)
-        val b = placeLabels(listOf(label("a", 370, 100)), area.copy(taken = taken)).getValue("a").box
+        val b = placeLabels(listOf(label("a", 370, 100)), area.copy(taken = listOf(taken))).getValue("a").box
         assertTrue(b.x + b.width <= taken.x || b.y >= taken.y + taken.height)
+    }
+
+    @Test fun keepsTheChosenLabelClearOfTheButtonsWhenItIsPushedInside() {
+        // Too wide to stand anywhere around its place without leaving the area
+        val wide = label("a", 180, 150, pinned = true).copy(full = LabelSize(330.0, 100.0))
+        val taken = listOf(LabelBox(350.0, 0.0, 50.0, 200.0), LabelBox(0.0, 200.0, 100.0, 100.0))
+        val b = placeLabels(listOf(wide), area.copy(taken = taken)).getValue("a").box
+        assertTrue(b.x >= 0 && b.x + b.width <= 350 && b.y >= 0 && b.y + b.height <= 200)
     }
 }
 

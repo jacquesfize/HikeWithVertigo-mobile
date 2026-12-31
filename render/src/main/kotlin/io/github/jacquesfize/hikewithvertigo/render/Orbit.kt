@@ -16,8 +16,12 @@ import kotlin.math.sin
 
 private const val STEEPEST = 2 * PI / 180
 private const val LOWEST = 86 * PI / 180
+/** The side view that follows a view from above. */
+private const val SLANTED = 42 * PI / 180
 /** Seconds for a move from one view to another. */
 private const val MOVE = 1.4
+/** The same for a button that changes the view a little. */
+private const val STEP = 0.4
 /** How fast the ground stops after a flick, per second. Light, as this is a map and not a toy. */
 private const val FRICTION = 6.0
 private const val SLOWEST = 25.0
@@ -31,7 +35,7 @@ internal class Orbit(private val animated: () -> Boolean) {
     private class Around(val radius: Double, val phi: Double, val theta: Double) {
         fun offset() = Vec3(radius * sin(phi) * sin(theta), radius * cos(phi), radius * sin(phi) * cos(theta))
     }
-    private class Move(val from: Around, val to: Around, val a: Vec3, val b: Vec3, var t: Double = 0.0)
+    private class Move(val from: Around, val to: Around, val a: Vec3, val b: Vec3, val seconds: Double, var t: Double = 0.0)
     private class Fling(var x: Double, var y: Double, var vx: Double, var vy: Double)
 
     var camera = Camera(Vec3(0.0, 1000.0, 1000.0), Vec3(0.0, 0.0, 0.0), 1.0, 1.0)
@@ -55,7 +59,10 @@ internal class Orbit(private val animated: () -> Boolean) {
         minDistance = closest
     }
 
-    fun show(view: () -> View, smooth: Boolean) {
+    /** From the target to the camera, once the move under way has ended. */
+    val offset get() = move?.to?.offset() ?: (camera.position - camera.target)
+
+    fun show(view: () -> View, smooth: Boolean, seconds: Double = MOVE) {
         currentView = view
         fling = null
         move = null
@@ -65,7 +72,7 @@ internal class Orbit(private val animated: () -> Boolean) {
             val to = around(next.position - next.target)
             // Turn the short way round
             val turn = atan2(sin(to.theta - from.theta), cos(to.theta - from.theta))
-            move = Move(from, Around(to.radius, to.phi, from.theta + turn), camera.target, next.target)
+            move = Move(from, Around(to.radius, to.phi, from.theta + turn), camera.target, next.target, seconds)
         } else {
             place(next.target, next.position)
         }
@@ -142,10 +149,37 @@ internal class Orbit(private val animated: () -> Boolean) {
         currentView = null
     }
 
+    /** Comes closer to the middle of the view (2 = twice closer). Presses in a row add up. */
+    fun zoom(k: Double) = step { Around((it.radius / k).coerceIn(min(minDistance, it.radius), max(extent * 4, it.radius)), it.phi, it.theta) }
+
+    /** Turns the view until north is up. */
+    fun faceNorth() = step { Around(it.radius, it.phi, 0.0) }
+
+    /**
+     * Looks straight down with north up, or from the side again. With [reframe], the view asked for last is worked out
+     * again; otherwise, or once the person has moved the map, the same place stays in the middle.
+     */
+    fun flatten(flat: Boolean, reframe: Boolean) {
+        val view = currentView
+        if (reframe && view != null) show(view, smooth = true)
+        else step { if (flat) Around(it.radius, STEEPEST, 0.0) else Around(it.radius, SLANTED, it.theta) }
+    }
+
+    private fun step(change: (Around) -> Around) {
+        val going = move
+        // At rest, the target is first brought back to the ground in view
+        if (going == null) grab(camera.width / 2 - camera.offsetX, camera.height / 2 - camera.offsetY)
+        val target = going?.b ?: camera.target
+        val to = change(going?.to ?: around(camera.position - camera.target))
+        show({ View(target, target + to.offset()) }, smooth = true, STEP)
+        // Turning the phone must keep the place, not come back to this exact view
+        currentView = null
+    }
+
     /** True while the camera is still moving. [dt] in seconds. */
     fun update(dt: Double): Boolean {
         move?.let { m ->
-            m.t = min(1.0, m.t + dt / MOVE)
+            m.t = min(1.0, m.t + dt / m.seconds)
             val k = m.t * m.t * m.t * (m.t * (m.t * 6 - 15) + 10)
             val at = Around(
                 m.from.radius * (m.to.radius / m.from.radius).pow(k),

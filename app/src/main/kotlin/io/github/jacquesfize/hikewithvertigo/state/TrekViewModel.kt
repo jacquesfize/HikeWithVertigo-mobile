@@ -73,6 +73,8 @@ data class TrekUiState(
     val move: MapMove? = null,
     val layer: MapLayer = MapLayer.IGN,
     val contours: Boolean = false,
+    /** The map is seen from straight above. */
+    val flat: Boolean = false,
     val fullscreen: Boolean = false,
     val news: News? = null,
 ) {
@@ -101,6 +103,7 @@ class TrekViewModel(
         TrekUiState(
             layer = saved.get<String>(LAYER)?.let { name -> MapLayer.entries.find { it.name == name } } ?: MapLayer.IGN,
             contours = saved[CONTOURS] ?: false,
+            flat = saved[FLAT] ?: false,
             fullscreen = saved[FULLSCREEN] ?: false,
         ),
     )
@@ -267,6 +270,11 @@ class TrekViewModel(
         _state.update { it.copy(contours = shown) }
     }
 
+    fun setFlat(flat: Boolean) {
+        saved[FLAT] = flat
+        _state.update { it.copy(flat = flat) }
+    }
+
     fun setFullscreen(on: Boolean) {
         saved[FULLSCREEN] = on
         _state.update { it.copy(fullscreen = on) }
@@ -287,6 +295,7 @@ class TrekViewModel(
         const val SELECTED = "selected"
         const val LAYER = "layer"
         const val CONTOURS = "contours"
+        const val FLAT = "flat"
         const val FULLSCREEN = "fullscreen"
     }
 }
