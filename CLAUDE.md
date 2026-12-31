@@ -32,8 +32,9 @@ Update this table and the rest of this file with each step.
 | Install on the phone or emulator | `./gradlew :app:installDebug` |
 | Build to try on a phone: optimised, replaces the debug app and keeps its data | `./gradlew :app:installTrial` |
 | Signed APK: publish a release on GitHub (`.github/workflows/release.yml`) | see `CONTRIBUTING.md` |
-| User guide, in French | `docs/guide.md`, to keep in step with the texts of the app |
-| Pictures of `README.md`, in English, from an emulator | `docs/images/`, to take again when the screens change |
+| User guide | `docs/guide.md` (French) and `docs/en/guide.md`, to keep in step with each other and with the texts of the app |
+| See the guide as a website (docsify, no build) | `python3 -m http.server 8000 --directory docs` |
+| Pictures of the guide and of `README.md`, from an emulator | `docs/images/fr` and `en`, same names, 540 px wide, to take again when the screens change |
 | Record the reference data again (Docker, network) | `./tools/golden/run.sh` |
 
 `JAVA_HOME` and `ANDROID_HOME` must be set, see `CONTRIBUTING.md`.

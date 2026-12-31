@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Guide de HikeWithVertigo pour Android – User guide">
+  <!-- Nothing is loaded from another site: reading the guide tells no one -->
+  <meta name="referrer" content="no-referrer">
+  <title>HikeWithVertigo</title>
+  <link rel="icon" href="images/logo.svg">
+  <link rel="stylesheet" href="vendor/docsify/core.min.css">
+  <style>
+    :root { --theme-color: #3d7a22; }
+    .screens { display: flex; flex-wrap: wrap; gap: 1rem; }
+    .screens img { border: 1px solid #cfd8cc; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    window.$docsify = {
+      name: 'HikeWithVertigo',
+      nameLink: { '/en/': '#/en/guide', '/': '#/guide' },
+      // Not `homepage`: docsify would turn links to the guide into links to a README that does not exist
+      alias: { '/': '/guide.md', '/en/': '/en/guide.md', '/en/_navbar.md': '/_navbar.md' },
+      loadSidebar: true,
+      loadNavbar: true,
+      subMaxLevel: 2,
+      auto2top: true,
+      // Addresses are written from the page, as GitHub reads them
+      relativePath: false,
+      search: {
+        paths: ['/guide', '/en/guide'],
+        pathNamespaces: ['/en'],
+        depth: 2,
+        placeholder: { '/en/': 'Search', '/': 'Rechercher' },
+        noData: { '/en/': 'Nothing found', '/': 'Aucun résultat' },
+      },
+      plugins: [(hook, vm) => {
+        // Pictures of en/ are written for GitHub; here everything is read from this page
+        hook.beforeEach((text) => text.replaceAll('src="../', 'src="'))
+        hook.doneEach(() => { document.documentElement.lang = vm.route.path.startsWith('/en/') ? 'en' : 'fr' })
+      }],
+    }
+  </script>
+  <script src="vendor/docsify/docsify.min.js"></script>
+  <script src="vendor/docsify/search.min.js"></script>
+  <script src="vendor/docsify/zoom-image.min.js"></script>
+</body>
+</html>

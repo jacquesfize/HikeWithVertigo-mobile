@@ -1,0 +1,2 @@
+- [Guide en français](guide.md)
+- [Code source](https://github.com/jacquesfize/HikeWithVertigo-mobile)

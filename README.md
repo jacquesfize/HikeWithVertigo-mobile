@@ -12,7 +12,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)](CONTRIBUTING.md)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-12343B)](LICENSE)
 
-[Get started](#get-started) · [User guide (French)](docs/guide.md) · [Contributing](CONTRIBUTING.md) · [Web app](https://github.com/jacquesfize/HikeWithVertigo)
+[Get started](#get-started) · User guide: [English](docs/en/guide.md), [français](docs/guide.md) · [Contributing](CONTRIBUTING.md) · [Web app](https://github.com/jacquesfize/HikeWithVertigo)
 
 </div>
 
@@ -21,10 +21,10 @@ which sections may be hard for people with a fear of heights.
 
 <table>
   <tr>
-    <td><img src="docs/images/map.webp" width="200" alt="3D map of a hike, with its difficult sections in colour and the elevation profile"></td>
-    <td><img src="docs/images/section.webp" width="200" alt="A section rated extreme: 69° slope and 34 m drop on the right"></td>
-    <td><img src="docs/images/walk.webp" width="200" alt="The same section seen at eye level"></td>
-    <td><img src="docs/images/details.webp" width="200" alt="Sensitivity settings and list of the sections"></td>
+    <td><img src="docs/images/en/map.webp" width="200" alt="3D map of a hike, with its difficult sections in colour and the elevation profile"></td>
+    <td><img src="docs/images/en/section.webp" width="200" alt="A section rated extreme: 69° slope and 34 m drop on the right"></td>
+    <td><img src="docs/images/en/walk.webp" width="200" alt="The same section seen at eye level"></td>
+    <td><img src="docs/images/en/details.webp" width="200" alt="Sensitivity settings and list of the sections"></td>
   </tr>
   <tr>
     <td align="center">The whole hike in 3D</td>
@@ -72,7 +72,7 @@ shasum -a 256 -c HikeWithVertigo-*.apk.sha256
 
 </details>
 
-To build the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
+The [user guide](docs/en/guide.md) explains each screen. To build the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
@@ -84,5 +84,6 @@ The code is under the [MIT licence](LICENSE). What comes from others keeps its o
 | [Public Suffix List](https://publicsuffix.org/), inside OkHttp | [MPL 2.0](https://mozilla.org/MPL/2.0/) |
 | Protocol Buffers, inside AndroidX DataStore | BSD 3-Clause |
 | [Overpass](https://github.com/RedHatOfficial/Overpass) font | [SIL OFL 1.1](app/src/main/assets/licences/overpass-OFL.txt) |
+| [docsify](https://docsify.js.org/), for the site of the user guide only | [MIT](docs/vendor/docsify/LICENSE) |
 | Example hike, and the OpenStreetMap data in `testdata/` | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors |
 | Terrain and maps, also in `testdata/` and the pictures above | © [IGN – Géoplateforme](https://geoservices.ign.fr/) |

@@ -36,6 +36,18 @@ Docker is needed only to record the reference data again.
 | Install the debug app | `./gradlew :app:installDebug` |
 | Install an optimised build, as fast as the final app | `./gradlew :app:installTrial` |
 
+## User guide
+
+The guide is in [French](docs/guide.md) and in [English](docs/en/guide.md): change both together, with the words
+of the app. `docs/` is also a website, made by [docsify](https://docsify.js.org/) without any build. To see it on
+http://localhost:8000:
+
+```sh
+python3 -m http.server 8000 --directory docs
+```
+
+Its files are copied in `docs/vendor/docsify/` (version 5.1.0), so that readers load nothing from another site.
+
 ## Modules
 
 | Module | Role |

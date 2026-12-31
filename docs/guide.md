@@ -13,6 +13,11 @@ passages qui peuvent être difficiles quand on a le vertige.
 - Depuis une autre application (navigateur, messagerie, fichiers), ouvrez ou partagez le GPX, puis
   choisissez HikeWithVertigo.
 
+<p class="screens">
+<img src="images/fr/home.webp" width="240" alt="Écran d'accueil : choisir un fichier GPX ou essayer l'exemple">
+<img src="images/fr/map.webp" width="240" alt="Le parcours ouvert : carte 3D, profil et résumé">
+</p>
+
 Si le relief n'arrive pas en entier, l'application affiche une erreur plutôt qu'un résultat trop
 optimiste. Touchez **Réessayer** quand le réseau est meilleur.
 
@@ -30,6 +35,12 @@ optimiste. Touchez **Réessayer** quand le réseau est meilleur.
   carte ; la flèche en haut du panneau les cache ou les ramène.
 - L'icône d'information d'un passage explique sa note, critère par critère.
 
+<p class="screens">
+<img src="images/fr/section.webp" width="240" alt="Un passage choisi sur la carte, avec son étiquette">
+<img src="images/fr/layers.webp" width="240" alt="Le menu Calques">
+<img src="images/fr/calc.webp" width="240" alt="Le calcul de la note d'un passage">
+</p>
+
 Les quatre niveaux vont de **Sensible** à **Extrême**. « Quatre niveaux de difficulté », dans le menu, les décrit.
 
 ## Régler votre sensibilité
@@ -38,11 +49,19 @@ Dans les détails, choisissez **Gêne légère**, **Vertige marqué** ou **Verti
 régler chaque critère, par exemple si seule la hauteur du vide vous gêne. Les passages sont
 recalculés aussitôt.
 
+<p class="screens">
+<img src="images/fr/details.webp" width="240" alt="Le choix de la sensibilité, au-dessus de la liste des passages">
+</p>
+
 ## Voir un passage à pied
 
 Choisissez un passage sur la carte, puis touchez le bouton vert de son étiquette. Les flèches font avancer et
 reculer, et un doigt fait tourner le regard. Cette vue peut mettre mal à l'aise : quittez-la à tout
 moment avec **Revenir à la carte**.
+
+<p class="screens">
+<img src="images/fr/walk.webp" width="240" alt="Un passage vu à hauteur des yeux">
+</p>
 
 ## Partir sans réseau
 
@@ -51,6 +70,10 @@ moment avec **Revenir à la carte**.
 3. Attendez la mention **Complète : s'ouvre sans réseau**.
 
 Vous pouvez en garder plusieurs. Le fond OpenStreetMap n'est pas disponible hors ligne.
+
+<p class="screens">
+<img src="images/fr/offline.webp" width="240" alt="Enregistrer une randonnée pour l'ouvrir sans réseau">
+</p>
 
 ## Être prévenu en marchant
 
@@ -62,6 +85,10 @@ Vous pouvez en garder plusieurs. Le fond OpenStreetMap n'est pas disponible hors
 sortie du parcours. Les alertes durent, écran éteint aussi, tant que la notification de la rando est
 affichée.
 
+<p class="screens">
+<img src="images/fr/hike.webp" width="240" alt="Réglage de l'alerte avant de démarrer la rando">
+</p>
+
 - Désactivez l'économiseur de batterie : il peut couper le GPS.
 - Arrêtez les alertes à la fin, elles consomment de la batterie.
 - Le GPS peut se tromper, surtout près des falaises et en forêt. Fiez-vous d'abord à ce que vous voyez.
@@ -70,6 +97,10 @@ affichée.
 
 En bas des détails : trace GPX annotée, image de la carte ou rapport PDF à imprimer. Ces fichiers contiennent
 tout le parcours ; pensez-y avant de les partager. Votre position n'y figure jamais.
+
+<p class="screens">
+<img src="images/fr/exports.webp" width="240" alt="Les trois exports, en bas des détails">
+</p>
 
 ## Vie privée
 
