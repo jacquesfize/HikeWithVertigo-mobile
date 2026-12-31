@@ -25,6 +25,8 @@ enum class SceneError { TERRAIN, TILES, GRAPHICS }
 /** Always called on the main thread. */
 interface OverviewListener {
     fun onSelect(sectionId: String) {}
+    /** The map was tapped away from every section. */
+    fun onTapBeside() {}
     /** After each move: one spot per section, and x, y pairs of points along the trail, pixels. */
     fun onSpots(spots: List<Spot>, trail: FloatArray) {}
     fun onLoading(loading: Boolean) {}
@@ -44,6 +46,8 @@ interface Overview {
     fun setContours(shown: Boolean)
     /** Highlights the section and moves the camera to it; null shows the whole trail. */
     fun select(section: Section?)
+    /** Removes the highlight and leaves the camera where it is. */
+    fun unselect()
     /** Moves the camera to a stretch of the trail, given by its samples. */
     fun visit(from: Int, to: Int)
     /** Marks a point of the trail while the profile is touched. */

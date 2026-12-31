@@ -106,6 +106,7 @@
     <string name="passage_current">Passage %1$d sur %2$d</string>
     <string name="passage_previous">Passage précédent</string>
     <string name="passage_next">Passage suivant</string>
+    <string name="passage_leave">Quitter ce passage</string>
 
     <string name="detail_title">Le détail du parcours</string>
     <string name="detail_show">Afficher le détail du parcours</string>

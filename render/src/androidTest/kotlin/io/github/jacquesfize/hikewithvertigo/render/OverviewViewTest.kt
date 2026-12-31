@@ -281,6 +281,19 @@ class OverviewViewTest {
         assertEquals(asked.first + 1 to asked.second + 1, requests())
     }
 
+    @Test fun leavingASectionKeepsTheViewUntilTheWholeTrailIsAskedFor() {
+        val whole = main { map.camera.distance }
+        main { map.select(activity.fixture.second.sections[0]) }
+        rest()
+        val close = main { map.camera }
+        main { map.unselect() }
+        rest()
+        assertEquals(close, main { map.camera })
+        main { map.select(null) }
+        rest()
+        assertEquals(whole, main { map.camera.distance }, 1.0)
+    }
+
     @Test fun aNewHikeMayOpenWhileASectionIsShown() {
         main { map.select(activity.fixture.second.sections[0]) }
         rest()

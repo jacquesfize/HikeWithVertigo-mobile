@@ -55,6 +55,8 @@ sealed interface MapMove {
     /** A stretch of the trail outside any section choice; often a single point. */
     class ToSamples(val from: Int, val to: Int) : MapMove
     class Whole : MapMove
+    /** The section is no longer chosen, and the camera stays where it is. */
+    class Stay : MapMove
 }
 
 data class TrekUiState(
@@ -190,13 +192,12 @@ class TrekViewModel(
     }
 
     private fun show(trek: OpenTrek, scored: ScoredTrek, restoring: Boolean) {
-        val before = saved.get<String>(SELECTED).takeIf { restoring }
-        val chosen = scored.sections.find { it.id == before }
-        val section = if (before == NONE) null else chosen ?: scored.sections.maxByOrNull { it.peakScore }
+        // Nothing is chosen for the person: a hike opens on the whole trail
+        val chosen = saved.get<String>(SELECTED).takeIf { restoring }?.let { id -> scored.sections.find { it.id == id } }
         _hovered.value = null
         _state.update {
             it.copy(
-                loading = null, trek = trek, scored = scored, selectedId = section?.id, selectedPeak = section?.peak,
+                loading = null, trek = trek, scored = scored, selectedId = chosen?.id, selectedPeak = chosen?.peak,
                 move = chosen?.let(MapMove::ToSection),
             )
         }
@@ -222,9 +223,16 @@ class TrekViewModel(
     }
 
     /** Back to the whole trail. */
+    fun showWhole() = unselect(MapMove.Whole())
+
+    /** Leaves the section without moving the map: the person may be looking around it. */
     fun unselect() {
-        saved[SELECTED] = NONE
-        _state.update { it.copy(selectedId = null, selectedPeak = null, move = MapMove.Whole()) }
+        if (state.value.selectedId != null) unselect(MapMove.Stay())
+    }
+
+    private fun unselect(move: MapMove) {
+        saved.remove<String>(SELECTED)
+        _state.update { it.copy(selectedId = null, selectedPeak = null, move = move) }
     }
 
     /** [step] is 1 or -1. Goes round at both ends. */
@@ -277,8 +285,6 @@ class TrekViewModel(
         const val SOURCE = "source"
         const val EXAMPLE = "example"
         const val SELECTED = "selected"
-        /** The person went back to the whole trail: do not choose a section for them again. */
-        const val NONE = ""
         const val LAYER = "layer"
         const val CONTOURS = "contours"
         const val FULLSCREEN = "fullscreen"

@@ -198,6 +198,13 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         redraw()
     }
 
+    override fun unselect() {
+        selected = null
+        // The camera is not on the whole trail: asking for it must move
+        visiting = true
+        redraw()
+    }
+
     override fun visit(from: Int, to: Int) {
         val t = trail ?: return
         if (t.points.isEmpty()) return
@@ -574,6 +581,6 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         performClick()
         val points = trail?.points ?: return
         if (levels() == null) return
-        nearestSection(scored!!.sections, points, orbit.camera, x, y)?.let { listener?.onSelect(it.id) }
+        nearestSection(scored!!.sections, points, orbit.camera, x, y).let { if (it != null) listener?.onSelect(it.id) else listener?.onTapBeside() }
     }
 }

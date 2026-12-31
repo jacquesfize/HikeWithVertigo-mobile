@@ -54,19 +54,19 @@ internal class MapSpots(val sections: List<Spot> = emptyList(), val trail: Float
 /**
  * What makes each section difficult, written beside it on the 3D map.
  * Hidden from screen readers: the list of sections says the same, in order.
- * [walkButton] goes inside the label of the chosen section.
+ * [walkButton] goes inside the label of the chosen section, beside the one that leaves it.
  */
 @Composable
 internal fun SpotLabels(
     spots: () -> MapSpots, sections: List<Section>, selected: Section?, altitude: (Section) -> Double, area: LabelArea,
-    onSelect: (String) -> Unit, onVisit: (Int, Int) -> Unit, walkButton: (@Composable (Section) -> Unit)?, modifier: Modifier = Modifier,
+    onSelect: (String) -> Unit, onUnselect: () -> Unit, onVisit: (Int, Int) -> Unit, walkButton: (@Composable (Section) -> Unit)?, modifier: Modifier = Modifier,
 ) = Box(modifier.fillMaxSize().clipToBounds().clearAndSetSemantics {}) {
     val density = LocalDensity.current
     var sizes by remember { mutableStateOf(emptyMap<String, LabelSize>()) }
     // Between the buttons and the profile, a low map cannot hold all criteria: the list has them
     val brief = area.bottom - area.top < 125 * density.fontScale
     LabelSizes(sections, { sizes = it }) { i, s ->
-        FullLabel(s, i + 1, s.id == selected?.id, brief, altitude(s), walkButton)
+        FullLabel(s, i + 1, s.id == selected?.id, brief, altitude(s), onUnselect, walkButton)
     }
 
     // Fixed, so that nothing has to be measured while the map moves. Wide enough for "24 to 26".
@@ -111,7 +111,7 @@ internal fun SpotLabels(
             },
         ) {
             if (label.compact) ShortLabel(first.n, last.n, group.level, label.box)
-            else FullLabel(section, first.n, group.selected, brief, altitude(section), walkButton)
+            else FullLabel(section, first.n, group.selected, brief, altitude(section), onUnselect, walkButton)
         }
     }
 }
@@ -138,7 +138,9 @@ private fun ShortLabel(n: Int, last: Int, level: Int, box: LabelBox) = Row(
 
 /** Every criterion once chosen, unless [brief]; otherwise the main one. */
 @Composable
-private fun FullLabel(section: Section, n: Int, selected: Boolean, brief: Boolean, altitude: Double, walkButton: (@Composable (Section) -> Unit)?) {
+private fun FullLabel(
+    section: Section, n: Int, selected: Boolean, brief: Boolean, altitude: Double, onUnselect: () -> Unit, walkButton: (@Composable (Section) -> Unit)?,
+) {
     val formats = rememberFormats()
     if (!selected) return Row(
         Modifier.background(Palette.Panel, Corners).border(1.5.dp, Palette.Ink, Corners).widthIn(max = 232.dp).padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
@@ -149,7 +151,7 @@ private fun FullLabel(section: Section, n: Int, selected: Boolean, brief: Boolea
         Text(section.reasons.firstOrNull()?.let { formats.criterion(it) } ?: formats.level(section.level), style = Type.Tiny, fontWeight = FontWeight.Bold)
     }
     Row(
-        Modifier.background(Palette.Panel, Corners).border(2.dp, Palette.Primary, Corners).widthIn(max = 276.dp).padding(6.dp),
+        Modifier.background(Palette.Panel, Corners).border(2.dp, Palette.Primary, Corners).widthIn(max = 316.dp).padding(6.dp),
         Arrangement.spacedBy(8.dp),
     ) {
         Text(
@@ -168,5 +170,6 @@ private fun FullLabel(section: Section, n: Int, selected: Boolean, brief: Boolea
             )
         }
         walkButton?.invoke(section)
+        RoundButton(AppIcon.CLOSE, stringResource(R.string.passage_leave), onUnselect)
     }
 }

@@ -69,7 +69,7 @@ class TrekViewModelTest {
         saved: SavedStateHandle = SavedStateHandle(), loader: TrekLoader = TrekLoader { _, _ -> fixtureTrek().first }, scorer: Scorer = fakeScorer,
     ) = TrekViewModel(files, loader, scorer, ::explainPoint, texts, saved, dispatcher)
 
-    @Test fun opensATrekOnItsHardestSectionWithoutMovingTheMap() = scope.runTest {
+    @Test fun opensATrekOnTheWholeTrailWithNothingSelected() = scope.runTest {
         val model = model()
         assertNull(model.state.value.trek)
         model.open(document)
@@ -78,7 +78,7 @@ class TrekViewModelTest {
         val state = model.state.value
         assertNull(state.loading)
         assertEquals("Fixture", state.trek?.name)
-        assertEquals("120-150", state.selected?.id)
+        assertNull(state.selected)
         assertNull(state.move)
         assertEquals(420.0, state.exposedLength)
         assertEquals(document, files.kept)
@@ -219,17 +219,32 @@ class TrekViewModelTest {
         model.open(document)
         advanceUntilIdle()
         model.selectNext(1)
+        assertEquals("120-150", model.state.value.selected?.id)
+        model.selectNext(1)
         assertEquals("220-232", model.state.value.selected?.id)
         model.selectNext(1)
         assertEquals("120-150", model.state.value.selected?.id)
         val move = assertIs<MapMove.ToSection>(model.state.value.move)
         model.select("120-150")
         assertNotSame<MapMove?>(move, model.state.value.move)
-        model.unselect()
+        model.showWhole()
         assertNull(model.state.value.selected)
         assertIs<MapMove.Whole>(model.state.value.move)
         model.selectNext(-1)
         assertEquals("220-232", model.state.value.selected?.id)
+    }
+
+    @Test fun leavesASectionWithoutMovingTheMap() = scope.runTest {
+        val model = model()
+        model.open(document)
+        advanceUntilIdle()
+        // Tapping beside the trail with nothing chosen changes nothing
+        model.unselect()
+        assertNull(model.state.value.move)
+        model.select("220-232")
+        model.unselect()
+        assertNull(model.state.value.selected)
+        assertIs<MapMove.Stay>(model.state.value.move)
     }
 
     @Test fun opensTheSameDocumentAgainAfterTheSystemStoppedTheApp() = scope.runTest {

@@ -19,6 +19,7 @@ optimiste. Touchez **Réessayer** quand le réseau est meilleur.
 ## Lire le résultat
 
 - **Carte 3D** : un doigt la déplace, deux doigts zooment et tournent. Touchez un passage pour vous en approcher.
+  Pour le désélectionner, touchez la croix de son étiquette ou la carte à côté du sentier : la vue ne bouge pas.
 - **Profil** : glissez le doigt dessus pour situer un point sur la carte.
 - **Détails** : en portrait, balayez le bloc du bas vers le haut. En paysage, ils sont à gauche de la
   carte ; la flèche en haut du panneau les cache ou les ramène.

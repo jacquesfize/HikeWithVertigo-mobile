@@ -104,6 +104,7 @@ internal fun MapArea(
                 val map = view as Overview
                 map.listener = object : OverviewListener {
                     override fun onSelect(sectionId: String) = model.select(sectionId)
+                    override fun onTapBeside() = model.unselect()
                     override fun onSpots(spots: List<Spot>, trail: FloatArray) { spots(MapSpots(spots, trail)) }
                     override fun onLoading(loading: Boolean) { loading(loading) }
                     override fun onError(error: SceneError) { error(error) }
@@ -145,7 +146,7 @@ internal fun MapArea(
         )
     }
     SpotLabels(
-        { spots }, state.sections, state.selected, { trek.analysis.samples[it.peak].ele }, area, model::select, model::visit, parts.slots.walkButton,
+        { spots }, state.sections, state.selected, { trek.analysis.samples[it.peak].ele }, area, model::select, model::unselect, model::visit, parts.slots.walkButton,
     )
 
     Row(Modifier.fillMaxWidth().padding(start = left, end = right, top = top), Arrangement.spacedBy(8.dp)) {
@@ -165,7 +166,7 @@ internal fun MapArea(
                 stringResource(if (fullscreen) R.string.map_leave_fullscreen else R.string.map_fullscreen), { onFullscreen(!fullscreen) }, Modifier.panel(),
             )
             parts.slots.position?.invoke()
-            if (state.selected != null || state.move is MapMove.ToSamples) RoundButton(AppIcon.WHOLE, stringResource(R.string.map_whole), model::unselect, Modifier.panel())
+            if (state.move != null && state.move !is MapMove.Whole) RoundButton(AppIcon.WHOLE, stringResource(R.string.map_whole), model::showWhole, Modifier.panel())
         }
     }
 
@@ -203,6 +204,7 @@ private fun Follow(map: Overview?, state: TrekUiState, trek: OpenTrek, scored: S
             is MapMove.ToSection -> map?.select(move.section)
             is MapMove.ToSamples -> map?.visit(move.from, move.to)
             is MapMove.Whole -> map?.select(null)
+            is MapMove.Stay -> map?.unselect()
         }
     }
     LaunchedEffect(map) { model.hovered.collect { map?.hover(it) } }
@@ -223,14 +225,16 @@ private fun MapBar(state: TrekUiState, model: TrekViewModel, wide: Boolean, modi
         val count = state.sections.size
         if (count == 0) return@FlowRow
         val formats = rememberFormats()
+        // A lone section can be reached from here too, as long as it is not the one shown
+        val steps = count > 1 || state.selected == null
         Row(Modifier.panel(), verticalAlignment = Alignment.CenterVertically) {
-            RoundButton(AppIcon.PREVIOUS, stringResource(R.string.passage_previous), { model.selectNext(-1) }, enabled = count > 1)
+            RoundButton(AppIcon.PREVIOUS, stringResource(R.string.passage_previous), { model.selectNext(-1) }, enabled = steps)
             Text(
                 state.selected?.let { stringResource(R.string.passage_current, state.sections.indexOf(it) + 1, count) } ?: formats.sectionCount(count),
                 Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
                 textAlign = TextAlign.Center, style = Type.Small, fontWeight = FontWeight.Bold,
             )
-            RoundButton(AppIcon.NEXT, stringResource(R.string.passage_next), { model.selectNext(1) }, enabled = count > 1)
+            RoundButton(AppIcon.NEXT, stringResource(R.string.passage_next), { model.selectNext(1) }, enabled = steps)
         }
     }
 

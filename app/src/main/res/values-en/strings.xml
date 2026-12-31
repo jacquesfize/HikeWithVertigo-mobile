@@ -98,6 +98,7 @@
     <string name="passage_current">Section %1$d of %2$d</string>
     <string name="passage_previous">Previous section</string>
     <string name="passage_next">Next section</string>
+    <string name="passage_leave">Leave this section</string>
 
     <string name="detail_title">The route in detail</string>
     <string name="detail_show">Show the route in detail</string>

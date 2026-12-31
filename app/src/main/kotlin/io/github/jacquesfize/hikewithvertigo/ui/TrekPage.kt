@@ -73,7 +73,7 @@ internal fun TrekPage(
     val pane = if (beside) (maxWidth * 0.36f).coerceIn(300.dp, 400.dp) else 0.dp
 
     // Tried from the last one to the first
-    BackHandler(state.selected != null) { model.unselect() }
+    BackHandler(state.selected != null) { model.showWhole() }
     BackHandler(fullscreen) { model.setFullscreen(false) }
     BackHandler(sheeted && sheet.expanded) { scope.launch { sheet.move(false) } }
     if (fullscreen) HideSystemBars()
@@ -97,8 +97,7 @@ internal fun TrekPage(
     val showMap: () -> Unit = { scope.launch { sheet.move(false) } }
     val detail = @Composable {
         Detail(
-            // The section shown at opening was not chosen by the person: scrolling to it would hide the figures of the hike
-            state, trek, model, parts.slots, follow = beside && state.move is MapMove.ToSection, onChoose, { model.select(it); showMap() }, { model.visit(it); showMap() }, onCalculation,
+            state, trek, model, parts.slots, follow = beside, onChoose, { model.select(it); showMap() }, { model.visit(it); showMap() }, onCalculation,
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
         )
     }
