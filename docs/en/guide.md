@@ -28,6 +28,9 @@ optimistic. Touch **Try again** when the network is better.
 - **Equipment**: bridges, ladders, cables, hand supports and via ferratas known to OpenStreetMap are drawn in 3D on
   the path. They are symbols, enlarged from afar to stay visible: the real equipment may be different.
 - **Layers**: choose the base map (IGN map, Photo, OpenStreetMap) and show the contour lines.
+- **Trees and rocks**: up close, the map shows conifers, broadleaved trees, bushes and rocks, from IGN data. This is
+  approximate scenery, which may hide the drop or miss a recent felling: it changes nothing in the scores. To remove it,
+  touch **Layers**, then **Trees and rocks**.
 - **Profile**: slide your finger along it to find a point on the map.
 - **Details**: with the phone upright, swipe the bottom block up. In landscape, they are to the left of the
   map; the arrow at the top of the panel hides them or brings them back.
@@ -56,6 +59,8 @@ worked out again at once.
 Choose a section on the map, then touch the green button of its label. The arrows move you forward and
 backward, and one finger turns your gaze. This view may be unpleasant: leave it at any
 time with **Back to the map**.
+
+The button at the top right removes the trees and rocks, which may hide the drop.
 
 <p class="screens">
 <img src="../images/en/walk.webp" width="240" alt="A section seen at eye level">

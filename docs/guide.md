@@ -30,6 +30,9 @@ optimiste. Touchez **Réessayer** quand le réseau est meilleur.
 - **Équipements** : ponts, échelles, câbles, mains courantes et via ferrata connus d'OpenStreetMap sont dessinés en 3D sur le
   sentier. Ce sont des symboles, agrandis de loin pour rester visibles : l'équipement réel peut être différent.
 - **Calques** : choisissez le fond de carte (Plan IGN, Photo, OpenStreetMap) et affichez les courbes de niveau.
+- **Arbres et rochers** : de près, la carte montre les conifères, les feuillus, les buissons et les rochers, d'après les
+  données de l'IGN. C'est un décor approximatif, qui peut cacher le vide ou ignorer une coupe récente : il ne change rien
+  aux notes. Pour l'enlever, touchez **Calques**, puis **Arbres et rochers**.
 - **Profil** : glissez le doigt dessus pour situer un point sur la carte.
 - **Détails** : en portrait, balayez le bloc du bas vers le haut. En paysage, ils sont à gauche de la
   carte ; la flèche en haut du panneau les cache ou les ramène.
@@ -58,6 +61,8 @@ recalculés aussitôt.
 Choisissez un passage sur la carte, puis touchez le bouton vert de son étiquette. Les flèches font avancer et
 reculer, et un doigt fait tourner le regard. Cette vue peut mettre mal à l'aise : quittez-la à tout
 moment avec **Revenir à la carte**.
+
+Le bouton en haut à droite enlève les arbres et les rochers, qui peuvent cacher le vide.
 
 <p class="screens">
 <img src="images/fr/walk.webp" width="240" alt="Un passage vu à hauteur des yeux">

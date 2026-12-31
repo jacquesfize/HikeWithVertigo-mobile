@@ -41,6 +41,7 @@ which sections may be hard for people with a fear of heights.
 ## Features
 
 - **3D map** with the difficult sections in four levels, from noticeable to extreme.
+- **Trees and rocks** up close, in France, placed from IGN data. They are scenery and play no part in the detection.
 - **Your sensitivity**: three presets, or each factor on its own (height of the drop, slope, ridges and so on).
 - **On foot**: see a section at eye level before being there.
 - **Alerts while hiking**: the phone vibrates before a section, even with the screen off.

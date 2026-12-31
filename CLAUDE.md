@@ -77,6 +77,7 @@ Using them together (`Services.kt` in `:app` joins the modules, `state/Contracts
 - Only `content://` files are accepted from other apps: a plain path could point at our own private files.
 - `runAnalysis` carries on when terrain is missing and then finds **fewer** difficult sections. `WatchedHeights` tells,
   and the app then fails with a "try again" button, unlike the web app. A place IGN does not cover is no fault.
+- Trees and rocks are scenery: they never touch detection, load after the terrain, and fail without a message.
 - An exported GPX holds the points of the original file, unlike in the web app: a smoothed trail opened again gives 440 m instead of 601.
 - Never compare coordinates by equality with recorded ones: `tan` and `ln` differ in the last digit from JavaScript.
 
@@ -114,6 +115,17 @@ GPS and alerts:
 - Stop GPS with `LocationManagerCompat.removeUpdates`: before Android 12 the plain one leaves it on.
 - Replay with `adb emu geo fix <lon> <lat>`, about 6 m every 2 s and without jumping back: jumps confuse the direction.
 
+Trees and rocks (`Cover.kt` in `:core`, `CoverTiles.kt` in `:data`, `PlantModels.kt` in `:render`):
+- What grows comes from CoSIA **2021-2023**, how high from the LiDAR HD canopy. CoSIA 2024-2026 was nearly empty in the
+  Mercantour in December 2026.
+- CoSIA colours vary a little and blend at the edges: take the nearest one, within a tolerance.
+- The canopy gives false heights at cliffs (-71 to 116 m) and is missing in places: a tree needs a wooded class as well.
+- Places come from a lattice of the world and a hash of the position: trees must not move when another block loads.
+- They follow the privacy rule: nothing loads while following or `led`, even when they are switched on at that moment.
+- On the map they are drawn last and only where the stencil is 0, so that they never cover the trail. In the walk they
+  hide what is behind them.
+- `FORMAT` was not raised for them: hikes saved before open offline without trees, rather than look incomplete.
+
 3D and memory:
 - Test memory on the API 26 emulator: an app gets 48 MB of heap there. Two 3D views are alive during a walk.
 - Compose may hold a removed view for long: free everything when detached.
@@ -135,7 +147,7 @@ Texts: a new French strings file needs `tools:locale="fr"`. In a PDF, no `tnum` 
 ## Known limits, for step 5
 
 - In steep bends of the walk, pieces of the coloured trail go under the rock: its straight pieces cut through the relief.
-- Memory is tight on small phones: 42 of 48 MB during a walk on API 26. Running out of it during the analysis gives an error.
+- Memory is tight on small phones: 44 of 48 MB during a walk on API 26, of which trees take less than 1. Running out of it during the analysis gives an error.
 
 ## Reference data
 
