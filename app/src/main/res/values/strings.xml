@@ -194,6 +194,8 @@
     <string name="news_buttons_text">Zoomez, remettez le nord en haut, passez de la 3D à la 2D et choisissez le fond de carte.</string>
     <string name="news_equipment_title">Les équipements en 3D</string>
     <string name="news_equipment_text">Les ponts, échelles et câbles connus d’OpenStreetMap sont dessinés sur le sentier. D’autres peuvent exister.</string>
+    <string name="news_plants_title">Des arbres et des rochers en 3D</string>
+    <string name="news_plants_text">En France, ils apparaissent de près sur la carte et dans la vue à pied. Ce décor approximatif ne change rien aux notes et peut cacher le vide\u00a0: un bouton permet de l’enlever.</string>
 
     <string name="menu_open">Menu</string>
     <string name="menu_close">Fermer le menu</string>
