@@ -39,7 +39,10 @@ internal enum class AppIcon(private val drawing: String) {
     ALTITUDE("M2 19L9 6l4.5 8L16 10l6 9z"),
     INFO("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5.5M12 7.5h.01"),
     MENU("M4 6h16M4 12h16M4 18h16"),
-    CLOSE("M6 6l12 12M18 6L6 18");
+    CLOSE("M6 6l12 12M18 6L6 18"),
+    WALK("M13.5 5.4a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6zM12.5 8.5L10.5 14l3.5 2.5V21M10.5 14L8 21M12.5 8.5L8.5 10 7 13M12.5 8.5l2.5 3.5 3 1"),
+    PLAY("M8 5.5v13l10.5-6.5z"),
+    PAUSE("M9 6v12M15 6v12");
 
     val image: ImageVector by lazy {
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(

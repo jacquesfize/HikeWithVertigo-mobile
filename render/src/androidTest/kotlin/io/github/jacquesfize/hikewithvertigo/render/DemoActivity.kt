@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 private fun trailY(x: Double) = sin((x + 1350) / 9 / 25) * 220
 
 /** A cliff south of the first section, a ridge under the second one, and unknown ground in the north-west corner. */
-class DemoSource(var wait: Long = 300) : SceneSource {
+class DemoSource(var wait: Long = 300, /** 20 m deep, across the trail, for a bridge. */ @Volatile var gully: Boolean = false) : SceneSource {
     @Volatile var failTerrain = false
     @Volatile var failMap = false
     @Volatile var terrains = 0
@@ -52,6 +52,8 @@ class DemoSource(var wait: Long = 300) : SceneSource {
         h -= ridge * 45 * (1 - exp(-abs(away) / 40))
         // A hill that hides part of the trail from the south
         h += 170 * exp(-((x + 900).let { it * it } + (y + 230).let { it * it }) / 15000)
+        // Between samples 130 and 134
+        if (gully && x > -178 && x < -148) h -= 20
         return h
     }
 
@@ -138,6 +140,42 @@ class DemoActivity : Activity() {
         }) to scored
     }
 
+    /** Everything on the first section: a ladder, a bridge over the gully, then a cable with the ladder's sign above. */
+    val equipped = fixture.first.copy(metrics = fixture.first.metrics.mapIndexed { i, m ->
+        m.copy(equipment = when (i) {
+            123 -> listOf(Equipment.LADDER)
+            in 131..133 -> listOf(Equipment.BRIDGE)
+            in 138..142 -> listOf(Equipment.CABLE)
+            146 -> listOf(Equipment.VIA_FERRATA, Equipment.ASSISTED)
+            else -> emptyList()
+        })
+    })
+    var walk: WalkView? = null
+    var tip: EquipmentTip? = null
+    val walked = mutableListOf<Double>()
+
+    /** Opens the walk over the map, as the app does. */
+    fun openWalk(section: Int = 0) {
+        source.gully = true
+        val view = WalkView(this, source)
+        view.listener = object : WalkListener {
+            override fun onWalk(dist: Double, playing: Boolean, atEnd: Boolean) {
+                walked += dist
+                if (atEnd) note("walk end")
+            }
+            override fun onEquipment(tip: EquipmentTip?) { this@DemoActivity.tip = tip }
+            override fun onLoading(loading: Boolean) = note("walk loading $loading")
+            override fun onError(error: SceneError) = note("walk error $error")
+        }
+        root.addView(view)
+        walk = view
+        view.show(equipped, fixture.second, fixture.second.sections[section])
+    }
+    fun closeWalk() {
+        root.removeView(walk)
+        walk = null
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         root = FrameLayout(this)
@@ -185,6 +223,13 @@ class DemoActivity : Activity() {
                 "insets" -> map.setInsets(word[1].toInt(), word[2].toInt())
                 "spots" -> marks.visibility = if (word[1] == "on") View.VISIBLE else View.GONE
                 "levels" -> map.setLevels(ScoredTrek(FloatArray(301), IntArray(301) { it / 61 }, fixture.second.sections))
+                "walk" -> openWalk(word.getOrNull(1)?.toInt() ?: 0)
+                "close" -> closeWalk()
+                "play" -> walk?.play()
+                "pause" -> walk?.pause()
+                "move" -> walk?.move(word[1].toInt())
+                "seek" -> walk?.seek(word[1].toDouble())
+                "photo" -> walk?.setLayer(MapLayer.PHOTO)
                 "detach" -> root.removeView(map)
                 "attach" -> root.addView(map, 0)
                 "count" -> Log.i("RenderDemo", "drawn ${map.drawn}")

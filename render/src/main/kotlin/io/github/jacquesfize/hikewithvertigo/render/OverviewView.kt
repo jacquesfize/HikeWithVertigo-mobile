@@ -33,9 +33,9 @@ import kotlinx.coroutines.withContext
 
 /** Closest zoom, metres. */
 private const val CLOSEST = 80.0
-private const val SIGN = 24f
+internal const val SIGN = 24f
 /** Distance between stacked signs, as a share of their size. */
-private const val SIGN_STEP = 1.08f
+internal const val SIGN_STEP = 1.08f
 /** Keeps the trail visible under a sign, dp. */
 private const val SIGN_LIFT = 5f
 private const val PIN = 38f
@@ -432,13 +432,6 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
             orbit.camera, terrains, line?.let { TrailLayer(it, runs, outlined) }, sprites(line), if (contours) density else 0f,
             distance + orbit.extent * 0.2, distance + orbit.extent * 4, density,
         )
-    }
-
-    /** Photos and maps already carry some shading of their own. */
-    private fun relief(layer: MapLayer?) = when (layer) {
-        null -> 0.75f
-        MapLayer.PHOTO -> 0.35f
-        else -> 0.5f
     }
 
     private fun sprites(line: TrailGeometry?): List<Sprite> = buildList {

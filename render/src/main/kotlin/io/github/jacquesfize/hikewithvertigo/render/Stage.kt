@@ -28,16 +28,18 @@ internal interface Scene {
 }
 
 /**
- * Surface and drawing on demand, shared by the overview and, later, the walk: call [invalidate3d] after a change.
+ * Surface and drawing on demand, shared by the overview and the walk: call [invalidate3d] after a change.
  * At rest nothing runs.
  */
 @SuppressLint("ViewConstructor")
-internal class Stage(context: Context, private val scene: Scene) : GLSurfaceView(context), Choreographer.FrameCallback {
+internal class Stage(context: Context, private val scene: Scene, /** Shown over the surface of another stage. */ above: Boolean = false) : GLSurfaceView(context), Choreographer.FrameCallback {
     private val renderer = GlRenderer(
         onFailure = { post { scene.onFailure() } },
         onPictureLost = { image -> post { scene.onPictureLost(image) } },
     )
     val drawn get() = renderer.drawn
+    /** Meshes kept, to check that a closed view keeps none. */
+    val holds get() = renderer.holds
     private var scheduled = false
     private var shown = false
     private var dirty = true
@@ -48,6 +50,8 @@ internal class Stage(context: Context, private val scene: Scene) : GLSurfaceView
         setEGLConfigChooser(Chooser)
         // Without this, each trip to another app would load every picture again
         preserveEGLContextOnPause = true
+        // Two surfaces of one window have no order of their own
+        if (above) setZOrderMediaOverlay(true)
         setRenderer(renderer)
         renderMode = RENDERMODE_WHEN_DIRTY
     }
@@ -99,6 +103,7 @@ internal class Stage(context: Context, private val scene: Scene) : GLSurfaceView
         scheduled = false
         renderer.frame = null
         renderer.capture = null
+        renderer.forget()
     }
 
     /** Null when the view is not on screen. */

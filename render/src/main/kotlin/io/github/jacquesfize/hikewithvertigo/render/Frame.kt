@@ -2,6 +2,7 @@ package io.github.jacquesfize.hikewithvertigo.render
 
 import android.graphics.Bitmap
 import io.github.jacquesfize.hikewithvertigo.core.Bounds
+import io.github.jacquesfize.hikewithvertigo.core.MapLayer
 
 /*
  * What the main thread asks to draw. The graphics thread reads nothing else, so the two need no lock. It uploads
@@ -37,6 +38,9 @@ internal class Sprite(
     val hidden: Hidden = Hidden.FAINT,
 )
 
+/** Coloured triangles around [origin]. The colour numbers of [mesh] point into [colors], 6 at most. */
+internal class ColorLayer(val mesh: MeshData, val origin: Vec3, val colors: LongArray, val relief: Float = 0f)
+
 internal class Frame(
     val camera: Camera,
     val terrains: List<TerrainLayer>,
@@ -49,4 +53,17 @@ internal class Frame(
     val fogTo: Double,
     /** Pixels per dp. */
     val density: Float,
+    /** Solid things of the walk. */
+    val models: ColorLayer? = null,
+    /** The trail as a band on the ground, for the walk. */
+    val band: ColorLayer? = null,
+    /** Drawn last, over everything. */
+    val overlays: List<Overlay> = emptyList(),
 )
+
+/** Strength of the shading: photos and maps already carry some of their own. */
+internal fun relief(layer: MapLayer?) = when (layer) {
+    null -> 0.75f
+    MapLayer.PHOTO -> 0.35f
+    else -> 0.5f
+}

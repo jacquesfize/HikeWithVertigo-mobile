@@ -13,6 +13,7 @@ internal class Jobs(private val scope: CoroutineScope, private val onLoading: (B
     private val slots = mutableMapOf<String, Job>()
     private var running = 0
 
+    fun active(slot: String) = slot in slots
     fun cancel(slot: String) { slots.remove(slot)?.cancel() }
     fun cancelAll() = slots.keys.toList().forEach(::cancel)
 
@@ -31,6 +32,10 @@ internal class Jobs(private val scope: CoroutineScope, private val onLoading: (B
             } catch (e: Exception) {
                 ensureActive()
                 fail(slot, e, onError)
+            } catch (e: OutOfMemoryError) {
+                // One big array too many on a small phone: what is already on screen can stay
+                ensureActive()
+                fail(slot, e, onError)
             } finally {
                 if (--running == 0) onLoading(false)
             }
@@ -42,7 +47,7 @@ internal class Jobs(private val scope: CoroutineScope, private val onLoading: (B
         return job
     }
 
-    private fun fail(slot: String, e: Exception, onError: () -> Unit) {
+    private fun fail(slot: String, e: Throwable, onError: () -> Unit) {
         Log.w("Overview", "3D $slot failed", e)
         onError()
     }
