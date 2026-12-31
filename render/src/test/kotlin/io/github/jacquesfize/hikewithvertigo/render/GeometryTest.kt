@@ -131,4 +131,14 @@ class GeometryTest {
         assertEquals(listOf(Triple(0, 4, 3), Triple(4, 2, 1)), runs.map { Triple(it.first, it.count, it.level) })
         assertEquals(listOf(0 to 6), levelRuns(starts, null).map { it.first to it.count })
     }
+
+    @Test fun `lays the accuracy circle on the ground`() {
+        val ring = buildRing(20.0, 20.0, 5.0, { x, y -> sampleHeight(plane(), x, y) }, spare = 7.0)
+        assertEquals(ring.starts.last() * 6, ring.pieces.limit())
+        for (p in ring.points) near(5.0, kotlin.math.hypot(p.x - 20, -p.z - 20))
+        near(25.0, ring.points[0].y, 0.5)
+        near(15.0, ring.points[36].y, 0.5)
+        // Never NaN, which would make the whole circle vanish
+        assertTrue(buildRing(500.0, 500.0, 5.0, { _, _ -> Double.NaN }, spare = 7.0).points.all { it.y < 8 })
+    }
 }

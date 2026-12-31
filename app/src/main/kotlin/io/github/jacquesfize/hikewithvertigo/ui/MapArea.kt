@@ -107,6 +107,7 @@ internal fun MapArea(
                     override fun onSpots(spots: List<Spot>, trail: FloatArray) { spots(MapSpots(spots, trail)) }
                     override fun onLoading(loading: Boolean) { loading(loading) }
                     override fun onError(error: SceneError) { error(error) }
+                    override fun onFollowEnd() { parts.slots.here?.onFollowEnd() }
                     private fun spots(value: MapSpots) { spots = value }
                     private fun loading(value: Boolean) { loading = value }
                     private fun error(value: SceneError) { error = value }
@@ -122,6 +123,7 @@ internal fun MapArea(
         },
     )
     Follow(overview, state, trek, scored, model, attempt)
+    LaunchedEffect(overview, trek) { parts.slots.here?.onMap?.collect { overview?.setHere(it.here, it.follow) } }
 
     // Panels lying over the map: the view is centred in what they leave free
     val density = LocalDensity.current
@@ -163,7 +165,10 @@ internal fun MapArea(
     }
 
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = safe.calculateBottomPadding()).onSizeChanged { foot = it }) {
-        ProfilePanel(state, trek, scored, model, this@BoxWithConstraints.maxHeight, Modifier.padding(start = left, end = right, bottom = 6.dp))
+        // On a phone held sideways it would cover the last button of the map
+        val end = if (this@BoxWithConstraints.maxHeight < 480.dp) with(density) { beside.toDp() } + 6.dp else right
+        Box(Modifier.padding(start = left, end = end)) { parts.slots.positionBar?.invoke(trek, scored) }
+        ProfilePanel(state, trek, scored, model, parts.slots.here, this@BoxWithConstraints.maxHeight, Modifier.padding(start = left, end = right, bottom = 6.dp))
         if (ownCredits) Credits(state.layer, trek.analysis.terrain, Modifier.align(Alignment.End))
     }
 
@@ -225,7 +230,7 @@ private fun MapBar(state: TrekUiState, model: TrekViewModel, wide: Boolean, modi
     }
 
 @Composable
-private fun ProfilePanel(state: TrekUiState, trek: OpenTrek, scored: ScoredTrek, model: TrekViewModel, room: Dp, modifier: Modifier) =
+private fun ProfilePanel(state: TrekUiState, trek: OpenTrek, scored: ScoredTrek, model: TrekViewModel, here: ShownHere?, room: Dp, modifier: Modifier) =
     Column(modifier.fillMaxWidth().panel().padding(start = 8.dp, end = 4.dp, bottom = 4.dp)) {
         // A phone held sideways has no room for the map, its buttons and the profile, nor has very large text: it starts folded there
         val tight = room < 480.dp || largeText()
@@ -243,7 +248,7 @@ private fun ProfilePanel(state: TrekUiState, trek: OpenTrek, scored: ScoredTrek,
         }
         if (shown) ElevationProfile(
             trek, scored, state.selected?.id, model.hovered, model::hover, model::select, { model.visit(it) },
-            Modifier.fillMaxWidth().padding(end = 4.dp).height(if (room >= 900.dp) 150.dp else 118.dp),
+            Modifier.fillMaxWidth().padding(end = 4.dp).height(if (room >= 900.dp) 150.dp else 118.dp), here,
         )
     }
 

@@ -38,6 +38,8 @@ internal object Palette {
     val Exposed = Color(0xFFE67E22)
     /** Below the curve of the profile. */
     val Hill = Color(0xFFE3E9E0)
+    /** The person, on the map and the profile. */
+    val Here = Color(0xFF1F5FE0)
     val Scrim = Color(0x8C12343B)
     fun level(level: Int) = Color(LEVEL_COLORS[level])
 }

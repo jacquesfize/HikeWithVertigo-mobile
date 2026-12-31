@@ -4,11 +4,16 @@ import android.content.Context
 import android.view.View
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import io.github.jacquesfize.hikewithvertigo.core.Here
+import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
 import io.github.jacquesfize.hikewithvertigo.core.Section
+import io.github.jacquesfize.hikewithvertigo.core.TrailPlace
 import io.github.jacquesfize.hikewithvertigo.state.Explainer
+import io.github.jacquesfize.hikewithvertigo.state.OpenTrek
 import io.github.jacquesfize.hikewithvertigo.state.Scorer
 import io.github.jacquesfize.hikewithvertigo.state.TrekLoader
 import io.github.jacquesfize.hikewithvertigo.state.TrekUiState
+import kotlinx.coroutines.flow.StateFlow
 
 /** What the screens get from the other modules. Chosen in MainActivity. */
 class AppParts(
@@ -28,8 +33,23 @@ class Slots(
     val exports: (@Composable (TrekUiState) -> Unit)? = null,
     /** GPS: last button in the column on the right of the map. */
     val position: (@Composable () -> Unit)? = null,
+    /** GPS: what there is to say about it, above the profile. Always on screen with a trek, even when it shows nothing. */
+    val positionBar: (@Composable (OpenTrek, ScoredTrek) -> Unit)? = null,
+    /** GPS: starts and stops the alerts, under "Change track" in the detail. */
+    val hike: (@Composable () -> Unit)? = null,
+    /** GPS: the person on the map and on the profile. */
+    val here: ShownHere? = null,
     /** Walk view: button inside the label of the chosen section. */
     val walkButton: (@Composable (Section) -> Unit)? = null,
     /** Walk view: covers the whole map, its labels and its buttons. */
     val overMap: (@Composable BoxScope.() -> Unit)? = null,
 )
+
+/** Where the person is, for the open trek. [place] is null away from the trail. */
+data class OnMap(val here: Here? = null, val place: TrailPlace? = null, val follow: Boolean = false)
+
+interface ShownHere {
+    val onMap: StateFlow<OnMap>
+    /** The person moved the map away. */
+    fun onFollowEnd()
+}

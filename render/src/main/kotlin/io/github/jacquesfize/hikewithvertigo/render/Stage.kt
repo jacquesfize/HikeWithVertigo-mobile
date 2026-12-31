@@ -8,6 +8,7 @@ import android.opengl.EGL14
 import android.opengl.EGLExt
 import android.opengl.GLSurfaceView
 import android.view.Choreographer
+import java.nio.ByteBuffer
 import javax.microedition.khronos.egl.EGL10
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.egl.EGLDisplay
@@ -42,6 +43,8 @@ internal class Stage(context: Context, private val scene: Scene) : GLSurfaceView
     private var shown = false
     private var dirty = true
     private var last = 0L
+    /** Copy to take of the next frame. */
+    private var wanted: ((ByteBuffer, Int, Int) -> Unit)? = null
 
     init {
         setEGLContextClientVersion(3)
@@ -71,6 +74,8 @@ internal class Stage(context: Context, private val scene: Scene) : GLSurfaceView
         dirty = false
         val more = scene.onFrame(dt)
         renderer.frame = scene.frame()
+        wanted?.let { renderer.capture = it }
+        wanted = null
         requestRender()
         last = if (more || dirty) now else 0
         if (more) dirty = true
@@ -99,13 +104,14 @@ internal class Stage(context: Context, private val scene: Scene) : GLSurfaceView
         scheduled = false
         renderer.frame = null
         renderer.capture = null
+        wanted = null
     }
 
     /** Null when the view is not on screen. */
     suspend fun capture(): Bitmap? {
         if (!shown || !isAttachedToWindow) return null
         val result = CompletableDeferred<Bitmap?>()
-        renderer.capture = { pixels, w, h ->
+        wanted = { pixels, w, h ->
             result.complete(runCatching { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { it.copyPixelsFromBuffer(pixels) } }.getOrNull())
         }
         invalidate3d()

@@ -137,4 +137,33 @@ class GoldenTest {
         for (s in t.unstepped) same("unstepped ${s.cell}", s.data, removeSteps(ign, t.width, t.height, s.cell))
         for (c in t.lattice) assertEquals(c.cell, latticeCell(c.wanted))
     }
+
+    /** Not in the web app: a walk along the real trail, both ways, with ordinary GPS errors. */
+    @Test fun announcesEachSectionOfTheTrail() {
+        val sections = Golden.scored.getValue(PresetKey.SENSITIVE).sections
+        for (seed in 1..20) for (backwards in listOf(false, true)) {
+            val random = java.util.Random(seed.toLong())
+            val follower = HikeFollower(HikePlan(want.name, want.origin, want.samples, sections), start = 0)
+            val events = mutableListOf<HikeEvent>()
+            var ex = 0.0
+            var ey = 0.0
+            for ((i, s) in (if (backwards) want.samples.reversed() else want.samples).withIndex()) {
+                ex = ex * 0.8 + random.nextGaussian() * 4
+                ey = ey * 0.8 + random.nextGaussian() * 4
+                val p = toLonLat(s.x + ex, s.y + ey, want.origin)
+                // 10 m in 5 s: a fast walk
+                val now = i * Following.INTERVAL
+                events += follower.onFix(Fix(p.lon, p.lat, 8.0, now), now)
+            }
+            val told = events.flatMap { e ->
+                when (e) {
+                    is HikeEvent.Ahead -> e.sections.map { it.id }
+                    is HikeEvent.Inside -> listOf(e.section.id)
+                    else -> error("$e")
+                }
+            }
+            assertEquals(sections.map { it.id }.toSet(), told.toSet(), "seed $seed, backwards $backwards")
+            assertEquals(sections.size, told.size, "seed $seed, backwards $backwards: $told")
+        }
+    }
 }

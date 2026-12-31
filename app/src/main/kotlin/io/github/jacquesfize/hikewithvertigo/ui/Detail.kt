@@ -155,6 +155,7 @@ internal fun Detail(
 ) = Column(modifier) {
     AppButton(stringResource(R.string.upload_change), onChoose, Modifier.fillMaxWidth().padding(top = 12.dp), AppIcon.FILE)
     slots.savedHikes?.invoke()
+    slots.hike?.invoke()
     when (trek.analysis.terrain) {
         TerrainSource.IGN -> Unit
         TerrainSource.TERRARIUM -> Notice(stringResource(R.string.stats_terrarium))

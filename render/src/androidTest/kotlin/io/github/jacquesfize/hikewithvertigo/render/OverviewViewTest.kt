@@ -10,6 +10,7 @@ import android.view.MotionEvent.PointerCoords
 import android.view.MotionEvent.PointerProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.jacquesfize.hikewithvertigo.core.Here
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
 import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
 import java.io.File
@@ -188,6 +189,96 @@ class OverviewViewTest {
         assertEquals(listOf("loading true", "loading false"), main { activity.events.filter { it.startsWith("loading") }.distinct() })
         assertTrue(main { activity.events.none { it.startsWith("error") } })
         assertDrawn()
+    }
+
+    @Test fun followsThePersonUntilTheMapIsMoved() {
+        main { map.setHere(Here(0.0, 0.0, 15.0), follow = true) }
+        rest()
+        fun away(x: Double) = main { map.camera.target.let { hypot(it.x - x, it.z) } }
+        assertTrue("centred", away(0.0) < 5)
+        main { map.setHere(Here(10.0, 0.0, 15.0), follow = true) }
+        rest()
+        assertTrue("a few steps do not move the map", away(0.0) < 5)
+        main { map.setHere(Here(500.0, 0.0, 15.0), follow = true) }
+        rest()
+        assertTrue("caught up", away(500.0) < 5)
+        fingers(300f to 500f)
+        assertEquals(1, main { activity.events.count { it == "follow end" } })
+        // Far from the hike there is nothing to follow
+        main { map.setHere(Here(90_000.0, 0.0, 15.0), follow = true) }
+        rest()
+        assertTrue(away(0.0) < 3000)
+        assertDrawn()
+    }
+
+    @Test fun picturesToShareLeaveThePositionOut() {
+        fun Bitmap.blue() = (0 until width step 3).sumOf { x -> (0 until height step 3).count { y -> getPixel(x, y) == Pictures.BLUE.toInt() } }
+        main { map.setHere(Here(0.0, 0.0, 60.0), follow = true) }
+        rest()
+        val screen = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
+        assertTrue("shown on screen", screen.blue() > 20)
+        repeat(3) {
+            assertEquals(0, runBlocking { withContext(Dispatchers.Main) { map.capture() } }!!.blue())
+        }
+        rest()
+        assertDrawn()
+    }
+
+    private fun requests() = main { activity.source.terrains to activity.source.maps }
+
+    @Test fun followingAsksForNothing() {
+        val before = requests()
+        for (x in -900..900 step 300) {
+            main { map.setHere(Here(x.toDouble(), 0.0, 15.0), follow = true) }
+            rest()
+        }
+        assertTrue("close to the person", main { map.camera.distance } < 700)
+        assertEquals(before, requests())
+        main { map.setInsets(100, 300, 50) }
+        rest()
+        assertEquals("new insets", before, requests())
+        main { map.setLayer(MapLayer.PHOTO) }
+        rest()
+        val other = before.copy(second = before.second + 1)
+        assertEquals("only the whole map of the other layer", other, requests())
+        main { map.setHere(null, follow = false) }
+        rest()
+        assertEquals("the camera still stands where the person was", other, requests())
+        assertTrue(!main { map.sharp })
+        fingers(300f to 500f)
+        until("sharp square after moving the map") { map.sharp }
+        assertEquals(other.first + 1 to other.second + 1, requests())
+    }
+
+    @Test fun followingBeforeTheTerrainIsReadyOnlyLoadsTheWholeTrail() {
+        val before = requests()
+        main {
+            activity.events.clear()
+            map.setTrek(null, null)
+            map.setTrek(activity.fixture.first, activity.fixture.second)
+            map.setHere(Here(500.0, 0.0, 15.0), follow = true)
+        }
+        rest()
+        assertTrue("centred", main { hypot(map.camera.target.x - 500, map.camera.target.z) } < 5)
+        assertEquals(before.first + 1 to before.second + 1, requests())
+    }
+
+    @Test fun followingDropsTheSquareOnItsWay() {
+        val before = requests()
+        activity.source.wait = 3000
+        main { map.select(activity.fixture.second.sections[0]) }
+        until("square asked for") { activity.source.terrains > before.first }
+        val asked = requests()
+        main { map.setHere(Here(500.0, 0.0, 15.0), follow = true) }
+        Thread.sleep(5000)
+        assertTrue(!main { map.sharp })
+        assertEquals(asked, requests())
+        // Leaving the person for a section loads the section, and nothing on the way
+        activity.source.wait = 100
+        main { map.select(null); map.select(activity.fixture.second.sections[0]) }
+        until("sharp square of the section") { map.sharp }
+        rest()
+        assertEquals(asked.first + 1 to asked.second + 1, requests())
     }
 
     @Test fun aNewHikeMayOpenWhileASectionIsShown() {

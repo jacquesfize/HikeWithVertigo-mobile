@@ -40,6 +40,7 @@ internal enum class AppIcon(private val drawing: String) {
     ASCENT("M5 19L19 5M9 5h10v10"),
     DESCENT("M5 5l14 14M19 9v10H9"),
     ALTITUDE("M2 19L9 6l4.5 8L16 10l6 9z"),
+    LOCATE("M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 2v4M12 18v4M2 12h4M18 12h4M12 12h.01"),
     INFO("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5.5M12 7.5h.01"),
     OFFLINE("M12 3v12M7 10l5 5 5-5M4 20h16"),
     MENU("M4 6h16M4 12h16M4 18h16"),

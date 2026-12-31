@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import io.github.jacquesfize.hikewithvertigo.core.Bounds
 import io.github.jacquesfize.hikewithvertigo.core.Equipment
 import io.github.jacquesfize.hikewithvertigo.core.HeightGrid
+import io.github.jacquesfize.hikewithvertigo.core.Here
 import io.github.jacquesfize.hikewithvertigo.core.LonLat
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
 import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
@@ -155,6 +156,7 @@ class DemoActivity : Activity() {
             }
             override fun onLoading(loading: Boolean) = note("loading $loading")
             override fun onError(error: SceneError) = note("error $error")
+            override fun onFollowEnd() = note("follow end")
         }
         root.addView(map)
         root.addView(marks)
@@ -182,6 +184,7 @@ class DemoActivity : Activity() {
                 "select" -> map.select(word.getOrNull(1)?.let { fixture.second.sections[it.toInt()] })
                 "visit" -> map.visit(word[1].toInt(), word[2].toInt())
                 "hover" -> map.hover(word.getOrNull(1)?.toInt())
+                "here" -> map.setHere(Here(word[1].toDouble(), word[2].toDouble(), word[3].toDouble(), word.getOrNull(4) != "old"), word.getOrNull(4) == "follow")
                 "insets" -> map.setInsets(word[1].toInt(), word[2].toInt())
                 "spots" -> marks.visibility = if (word[1] == "on") View.VISIBLE else View.GONE
                 "levels" -> map.setLevels(ScoredTrek(FloatArray(301), IntArray(301) { it / 61 }, fixture.second.sections))

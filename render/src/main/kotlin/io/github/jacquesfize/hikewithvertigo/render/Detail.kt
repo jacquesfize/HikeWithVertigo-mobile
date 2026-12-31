@@ -44,7 +44,7 @@ internal class DetailBase(
     val saved: Area?,
 )
 
-/** Loads the square. [base] answers null while the overview is not ready. [onLoad] shows it. */
+/** Loads the square. [base] answers null while the overview is not ready, or while nothing may be asked for. [onLoad] shows it. */
 internal class Detail(
     scope: CoroutineScope, private val source: SceneSource, private val density: Float,
     private val camera: () -> Camera, private val base: () -> DetailBase?, private val onLoad: suspend (Patch) -> Unit,
@@ -62,8 +62,11 @@ internal class Detail(
         timer.postDelayed(check, DELAY)
     }
 
+    /** No check until the next [schedule]; a square being loaded goes on. */
+    fun pause() = timer.removeCallbacks(check)
+
     fun cancel() {
-        timer.removeCallbacks(check)
+        pause()
         jobs.cancelAll()
         pending = null
     }
