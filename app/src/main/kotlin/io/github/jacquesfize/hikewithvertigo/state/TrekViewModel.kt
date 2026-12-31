@@ -39,7 +39,11 @@ enum class TrekError { INVALID, EMPTY, TOO_SHORT, TOO_LONG, SIZE, UNREADABLE, NE
 /** [step] is null while the file is read. [ratio] covers all steps, 0-1. */
 data class Loading(val step: AnalysisStep? = null, val ratio: Double = 0.0)
 
-class OpenTrek(val analysis: TrekAnalysis, val fileName: String) {
+class OpenTrek(
+    val analysis: TrekAnalysis, val fileName: String,
+    /** The file as it came, to save it with the hike. */
+    val gpx: ByteArray,
+) {
     val name: String get() = analysis.name ?: fileName
     /** Everything OpenStreetMap knows on the trail, inside difficult sections or not. */
     internal val equipment = equipmentStretches(analysis.samples, analysis.metrics)
@@ -145,7 +149,7 @@ class TrekViewModel(
                     _state.update { if (run.isActive && it.loading != null) it.copy(loading = Loading(p.step, ratio)) else it }
                 }
                 val (settings, scored) = scoreNow(analysis)
-                show(OpenTrek(analysis, file.name), scored, restoring)
+                show(OpenTrek(analysis, file.name, file.bytes), scored, restoring)
                 if (state.value.settings != settings) rescore(state.value.settings)
                 saved[SOURCE] = (source as? TrekSource.Document)?.uri ?: EXAMPLE
                 documents.keep(source)

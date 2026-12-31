@@ -6,6 +6,8 @@ class StoredAnswer(val status: Int, val body: ByteArray)
 /** Answers kept on the device. Read before the network. */
 fun interface AnswerStore {
     suspend fun read(url: String): StoredAnswer?
+    /** This answer turned out to be unreadable: it must not hide the network any more. */
+    suspend fun forget(url: String) {}
 }
 
 object NoAnswers : AnswerStore {

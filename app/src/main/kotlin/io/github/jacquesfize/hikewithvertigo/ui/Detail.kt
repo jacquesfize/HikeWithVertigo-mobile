@@ -84,7 +84,7 @@ internal fun LoadingBar(loading: Loading, modifier: Modifier = Modifier) = Colum
 }
 
 @Composable
-private fun Bar(share: Double, color: Color, modifier: Modifier = Modifier) =
+internal fun Bar(share: Double, color: Color, modifier: Modifier = Modifier) =
     Box(modifier.fillMaxWidth().height(8.dp).clip(Corners).background(Palette.Line)) {
         Box(Modifier.fillMaxWidth(share.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(Corners).background(color))
     }

@@ -91,17 +91,26 @@ class Http internal constructor(
     ): T {
         val request = builder.header("User-Agent", userAgent).build()
         var triesLeft = if (retry) 2 else 1
+        var lookUp = saved != null
         while (true) {
             triesLeft--
             var answer: StoredAnswer? = null
+            val kept = if (lookUp) readSaved(saved!!) else null
             val outcome = attempt {
-                val found = saved?.let { readSaved(it) } ?: fetch(request, timeout)
+                val found = kept ?: fetch(request, timeout)
                 answer = found
                 if (found.status !in 200..299) throw HttpException(found.status)
                 withContext(Dispatchers.Default) { read(found.body) }
             }
             val fault = outcome.exceptionOrNull()
             val status = (fault as? HttpException)?.status
+            if (kept != null && fault != null && status == null) {
+                // A saved answer that cannot be read counts as none, and not as a try
+                attempt { store.forget(saved!!) }
+                lookUp = false
+                triesLeft++
+                continue
+            }
             // Only once read: an unreadable answer must not be saved
             if (saved != null && (fault == null || status in absent)) recorder?.keep(saved, answer!!)
             if (fault == null) return outcome.getOrThrow()

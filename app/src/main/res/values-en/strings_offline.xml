@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_button">Offline</string>
+    <string name="offline_button_saved">Offline: saved</string>
+    <string name="offline_button_saving">Offline: %1$s</string>
+    <string name="offline_button_incomplete">Offline: incomplete</string>
+    <string name="offline_intro">Keeps the terrain, the IGN map and the photos of the hike on screen on this device. Close up, this covers the sections found with your current settings and the three suggested sensitivities. The OpenStreetMap base map is not saved: it needs a network.</string>
+    <string name="offline_need_network">Go back online to save this hike.</string>
+    <string name="offline_estimating">Estimating the size…</string>
+    <string name="offline_estimate">About %1$s to download.</string>
+    <string name="offline_size">%1$s\u00a0MB</string>
+    <string name="offline_save">Save this hike</string>
+    <string name="offline_list">Saved hikes</string>
+    <string name="offline_figures">%1$s, of which %2$s exposed with the settings used then</string>
+    <string name="offline_day">%1$s, %2$s</string>
+    <string name="offline_complete">Complete: opens without network</string>
+    <string name="offline_saving">Saving, %1$s</string>
+    <string name="offline_waiting">Not complete yet: the download will resume by itself once there is a network.</string>
+    <plurals name="offline_missing">
+        <item quantity="one">Incomplete: %1$d item is missing.</item>
+        <item quantity="other">Incomplete: %1$d items are missing.</item>
+    </plurals>
+    <string name="offline_network">Some maps could not be downloaded. Resume with a better connection.</string>
+    <string name="offline_storage">Storage is full. Free some space, then try again.</string>
+    <string name="offline_open">Open</string>
+    <string name="offline_resume">Resume</string>
+    <string name="offline_cancel">Pause</string>
+    <string name="offline_remove">Delete</string>
+    <string name="offline_remove_title">Delete this hike?</string>
+    <string name="offline_remove_text">“%1$s” will no longer open without network. Your original file is not touched.</string>
+    <string name="offline_keep">Keep</string>
+</resources>

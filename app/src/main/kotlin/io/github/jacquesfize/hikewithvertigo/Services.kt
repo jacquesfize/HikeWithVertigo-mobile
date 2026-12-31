@@ -11,14 +11,22 @@ import io.github.jacquesfize.hikewithvertigo.core.loadGrid
 import io.github.jacquesfize.hikewithvertigo.core.runAnalysis
 import io.github.jacquesfize.hikewithvertigo.core.scoreTrek
 import io.github.jacquesfize.hikewithvertigo.data.GpxReader
+import io.github.jacquesfize.hikewithvertigo.data.HikeSaver
 import io.github.jacquesfize.hikewithvertigo.data.Http
 import io.github.jacquesfize.hikewithvertigo.data.MapTiles
 import io.github.jacquesfize.hikewithvertigo.data.NetworkHeights
 import io.github.jacquesfize.hikewithvertigo.data.OverpassClient
+import io.github.jacquesfize.hikewithvertigo.data.SavedHikes
+import io.github.jacquesfize.hikewithvertigo.data.SavedOsm
+import io.github.jacquesfize.hikewithvertigo.data.WatchedHeights
 import io.github.jacquesfize.hikewithvertigo.render.OverviewView
 import io.github.jacquesfize.hikewithvertigo.render.SceneSource
+import io.github.jacquesfize.hikewithvertigo.state.OfflineHikes
 import io.github.jacquesfize.hikewithvertigo.state.TrekLoader
+import io.github.jacquesfize.hikewithvertigo.state.isOffline
 import io.github.jacquesfize.hikewithvertigo.ui.AppParts
+import io.github.jacquesfize.hikewithvertigo.ui.OfflinePart
+import io.github.jacquesfize.hikewithvertigo.ui.Slots
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -29,14 +37,21 @@ class HikeApplication : Application() {
 
 /** Joins the modules. One for the whole app: request limits and downloaded terrain are shared by the analysis and the map. */
 class Services(context: Context) {
-    private val http = Http(BuildConfig.VERSION_NAME, cacheDir = File(context.cacheDir, "http"))
+    private val saved = SavedHikes(File(context.filesDir, "offline"))
+    private val http = Http(BuildConfig.VERSION_NAME, context::isOffline, saved.answers, File(context.cacheDir, "http"))
     private val heights = NetworkHeights(http)
-    private val overpass = OverpassClient(http)
+    private val overpass = SavedOsm(saved, OverpassClient(http))
     private val tiles = MapTiles(http)
+    val offline = OfflineHikes(context, saved, HikeSaver(http, saved))
 
     private val loader = TrekLoader { gpx, onProgress ->
         val parsed = withContext(Dispatchers.Default) { GpxReader.parse(gpx.inputStream()) }
-        runAnalysis(parsed, heights, overpass, onProgress)
+        val watched = WatchedHeights(heights)
+        val trek = runAnalysis(parsed, watched, overpass, onProgress)
+        // Gaps hide difficult sections. A saved hike has none unless it is damaged or unfinished, and a weak
+        // signal in the mountains counts as a network: never show it with gaps
+        watched.fault?.let { if (context.isOffline() || saved.holds(gpx)) throw it }
+        trek
     }
 
     private val scene = object : SceneSource {
@@ -44,5 +59,5 @@ class Services(context: Context) {
         override suspend fun map(layer: MapLayer, bounds: Bounds, origin: LonLat, whole: Boolean): Bitmap = tiles.load(layer, bounds, origin, whole)
     }
 
-    val parts = AppParts(loader, ::scoreTrek, ::explainPoint, { OverviewView(it, scene) })
+    val parts = AppParts(loader, ::scoreTrek, ::explainPoint, { OverviewView(it, scene) }, Slots(savedHikes = { OfflinePart(offline) }))
 }
