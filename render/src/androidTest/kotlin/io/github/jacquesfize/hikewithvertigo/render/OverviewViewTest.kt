@@ -99,6 +99,60 @@ class OverviewViewTest {
         assertEquals(before, main { map.drawn })
     }
 
+    private fun Bitmap.count(near: (Int) -> Boolean) = (0 until width step 3).sumOf { x -> (0 until height step 3).count { y -> near(getPixel(x, y)) } }
+    private fun picture(name: String) = runBlocking { withContext(Dispatchers.Main) { map.capture() } }!!.also { p ->
+        File(activity.filesDir, "$name.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+    /** Pixels in the colour of the hardest level. */
+    private fun Bitmap.trail() = count { abs(Color.red(it) - 0x7A) < 6 && abs(Color.green(it) - 0x2E) < 6 && abs(Color.blue(it) - 0x9E) < 6 }
+
+    @Test fun showsPlantsUpCloseNeverOverTheTrail() {
+        main { map.setLevels(ScoredTrek(FloatArray(301), IntArray(301) { 4 }, activity.fixture.second.sections)) }
+        main { map.setPlants(true) }
+        rest()
+        assertEquals("nothing from afar", 0, activity.source.gardens)
+        main { map.visit(150, 150) }
+        until("plants") { map.planted3d > 0 }
+        rest()
+        val with = picture("plants")
+        assertEquals("asked for once", 1, activity.source.gardens)
+        main { map.setPlants(false) }
+        rest()
+        val without = picture("no-plants")
+        assertEquals(0, main { map.planted3d })
+        val (a, b) = with.trail() to without.trail()
+        assertTrue("trail $a, without plants $b", a > 100 && abs(a - b) <= b / 100)
+        assertTrue("they show", with.count { Color.green(it) in 40..150 && Color.green(it) > Color.blue(it) + 15 && Color.green(it) > Color.red(it) } > 500)
+
+        // From straight above they are neither drawn nor asked for
+        main { map.setPlants(true); map.setFlat(true) }
+        rest()
+        assertEquals(1, activity.source.gardens)
+        // Failing is no news, and is not tried again and again
+        activity.source.failPlants = true
+        main { map.setFlat(false) }
+        until("another try") { activity.source.gardens == 2 }
+        rest()
+        assertEquals(2, activity.source.gardens)
+        assertTrue(main { activity.events.none { "error" in it } })
+    }
+
+    @Test fun asksForNoPlantsWhereThePersonIs() {
+        main { map.setHere(Here(-135.0, 0.0, 10.0, true), follow = true) }
+        rest()
+        main { map.setPlants(true) }
+        rest()
+        main { map.setHere(Here(-135.0, 0.0, 10.0, true), follow = false) }
+        rest()
+        assertEquals("the camera still stands where the person is", 0, activity.source.gardens)
+        // On their way when following starts
+        main { map.visit(250, 250) }
+        until("asked") { activity.source.gardens == 1 }
+        main { map.setHere(Here(-135.0, 0.0, 10.0, true), follow = true) }
+        rest()
+        assertEquals(1, activity.source.gardens)
+    }
+
     @Test fun twoFingersZoomTurnAndTilt() {
         val before = direction()
         fingers(300f to 700f)

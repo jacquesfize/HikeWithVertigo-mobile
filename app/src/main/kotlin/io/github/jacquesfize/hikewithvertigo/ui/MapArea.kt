@@ -220,6 +220,7 @@ private fun Follow(map: Overview?, state: TrekUiState, trek: OpenTrek, scored: S
     val levels by rememberUpdatedState(scored)
     LaunchedEffect(map, state.layer, attempt) { map?.setLayer(state.layer) }
     LaunchedEffect(map, state.contours) { map?.setContours(state.contours) }
+    LaunchedEffect(map, state.plants) { map?.setPlants(state.plants) }
     LaunchedEffect(map, state.flat) { map?.setFlat(state.flat) }
     LaunchedEffect(map, trek, attempt) { map?.setTrek(trek.analysis, levels) }
     LaunchedEffect(map, scored) { map?.setLevels(scored) }
@@ -257,7 +258,7 @@ private fun MapBar(state: TrekUiState, model: TrekViewModel, modifier: Modifier)
             Option(MapLayer.IGN, stringResource(R.string.layer_ign)), Option(MapLayer.PHOTO, stringResource(R.string.layer_photo)),
             Option(MapLayer.OSM, stringResource(R.string.layer_osm)),
         )
-        LayersButton(layers, state.layer, model::setLayer, state.contours, model::setContours)
+        LayersButton(layers, state.layer, model::setLayer, state.contours, model::setContours, state.plants, model::setPlants)
 
         val count = state.sections.size
         if (count == 0) return@FlowRow

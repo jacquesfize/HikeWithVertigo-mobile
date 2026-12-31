@@ -75,6 +75,8 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
     private var ahead = false
     private var told = false
     private val jobs = Jobs(MainScope()) { busy = it; tellLoading() }
+    /** Scenery: neither its loading nor its failure is worth telling. */
+    private val planting = Jobs(MainScope()) {}
     private val timer = Handler(Looper.getMainLooper())
 
     private var shown: Shown? = null
@@ -85,6 +87,9 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
     /** Last view, kept while the terrain of another place loads. */
     private var frozen: Camera? = null
     private var far: Far? = null
+    private var plantsShown = false
+    /** Those of the block before stay until the new ones come: they are the same where both overlap. */
+    private var plants: PlantField? = null
     private var failed = false
     private var imageFailed = false
     /** The stretch ahead could not be loaded; tried again at the next move. */
@@ -127,6 +132,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
     internal val dist get() = walker.dist
     internal val camera get() = view()
     internal val tellsPictures get() = block?.image != null && far?.image != null
+    internal val planted3d get() = plants?.count ?: 0
     internal val signs get() = block?.equipment?.signs.orEmpty()
 
     init {
@@ -152,6 +158,15 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
         this.layer = layer
         loadImage()
         loadSurroundings()
+    }
+
+    override fun setPlants(shown: Boolean) {
+        if (shown == plantsShown) return
+        plantsShown = shown
+        planting.cancelAll()
+        plants = null
+        loadPlants()
+        redraw()
     }
 
     override fun play() {
@@ -278,6 +293,8 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
 
     private fun release() {
         jobs.cancelAll()
+        planting.cancelAll()
+        plants = null
         timer.removeCallbacksAndMessages(null)
         walker.leave(walker.dist)
         walker.playing = false
@@ -333,6 +350,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
             block = next
             frozen = null
             far = null
+            plants = null
             walker.arrive(samples, next.path)
             tapped = null
             // Without a path there is nowhere to stand
@@ -341,6 +359,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
             redraw()
             loadSurroundings()
             loadImage()
+            loadPlants()
         }
     }
 
@@ -401,6 +420,22 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
         }
     }
 
+    private fun loadPlants() {
+        val trek = shown?.trek ?: return
+        val target = block ?: return
+        if (!plantsShown) return
+        planting.run("plants", onError = {
+            plants = null
+            redraw()
+        }) {
+            plants = withContext(Dispatchers.Default) {
+                val ground = HeightAt { x, y -> sampleHeight(target.grid, x, y) }
+                buildPlants(source.plants(target.grid.bounds, trek.origin, trek.samples), ground, target.mesh.origin)
+            }
+            redraw()
+        }
+    }
+
     /** Loads the rest of the trail before the walker gets there. */
     private fun lookAhead(direction: Int) {
         val path = walker.path ?: return
@@ -456,6 +491,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
             // The map may have been changed, or still have been on the way
             if (!imageFailed && next.layer != layer) loadImage()
             loadSurroundings()
+            loadPlants()
         }
     }
 
@@ -600,6 +636,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
         return Frame(
             view, terrains, null, signs, 0f, 300.0, 6000.0, density,
             models = near.models?.let { ColorLayer(it, origin, MODEL_COLORS, relief) }, band = near.band?.let { ColorLayer(it, origin, LEVEL_COLORS) },
+            plants = plants?.let { PlantLayer(it, 1f, behindTrail = false) },
             overlays = arrows()?.shapes(walker.moving).orEmpty(),
         )
     }

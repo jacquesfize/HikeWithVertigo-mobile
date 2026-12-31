@@ -81,6 +81,8 @@
     <string name="map_zoom_in">Zoomer</string>
     <string name="map_zoom_out">Dézoomer</string>
     <string name="map_contours">Courbes de niveau</string>
+    <string name="map_plants">Arbres et rochers</string>
+    <string name="map_plants_help">De près. Décor approximatif, qui peut cacher le vide.</string>
     <string name="layer_ign">Plan IGN</string>
     <string name="layer_photo">Photo</string>
     <string name="layer_osm" translatable="false">OpenStreetMap</string>

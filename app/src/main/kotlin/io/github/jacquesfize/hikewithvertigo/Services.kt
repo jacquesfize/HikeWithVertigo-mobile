@@ -5,10 +5,13 @@ import android.graphics.Bitmap
 import io.github.jacquesfize.hikewithvertigo.core.Bounds
 import io.github.jacquesfize.hikewithvertigo.core.LonLat
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
+import io.github.jacquesfize.hikewithvertigo.core.TrackSample
 import io.github.jacquesfize.hikewithvertigo.core.explainPoint
 import io.github.jacquesfize.hikewithvertigo.core.loadGrid
+import io.github.jacquesfize.hikewithvertigo.core.loadPlants
 import io.github.jacquesfize.hikewithvertigo.core.runAnalysis
 import io.github.jacquesfize.hikewithvertigo.core.scoreTrek
+import io.github.jacquesfize.hikewithvertigo.data.CoverTiles
 import io.github.jacquesfize.hikewithvertigo.data.GpxReader
 import io.github.jacquesfize.hikewithvertigo.data.HikeSaver
 import io.github.jacquesfize.hikewithvertigo.data.Http
@@ -52,6 +55,7 @@ class Services(context: HikeApplication) {
     private val heights = NetworkHeights(http, heightCacheBytes(Runtime.getRuntime().maxMemory()))
     private val overpass = SavedOsm(saved, OverpassClient(http))
     private val tiles = MapTiles(http)
+    private val cover = CoverTiles(http)
     val offline = OfflineHikes(context, saved, HikeSaver(http, saved))
 
     private val loader = TrekLoader { gpx, onProgress ->
@@ -67,6 +71,7 @@ class Services(context: HikeApplication) {
     private val scene = object : SceneSource {
         override suspend fun terrain(bounds: Bounds, origin: LonLat, cellSize: Double) = loadGrid(heights, bounds, origin, cellSize)
         override suspend fun map(layer: MapLayer, bounds: Bounds, origin: LonLat, whole: Boolean): Bitmap = tiles.load(layer, bounds, origin, whole)
+        override suspend fun plants(bounds: Bounds, origin: LonLat, trail: List<TrackSample>) = loadPlants(heights, cover, bounds, origin, trail)
     }
 
     private val exports = Exports()

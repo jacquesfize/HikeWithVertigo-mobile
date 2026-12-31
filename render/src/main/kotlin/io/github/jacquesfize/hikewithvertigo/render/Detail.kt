@@ -48,6 +48,8 @@ internal class DetailBase(
 internal class Detail(
     scope: CoroutineScope, private val source: SceneSource, private val density: Float,
     private val camera: () -> Camera, private val base: () -> DetailBase?, private val onLoad: suspend (Patch) -> Unit,
+    /** The square shown is the right one, with the camera at rest. */
+    private val onSettled: () -> Unit,
 ) {
     // Silent: the coarse map stays usable meanwhile, and stays if loading fails
     private val jobs = Jobs(scope) {}
@@ -80,7 +82,10 @@ internal class Detail(
         if (view.unit(look.distance) / density > overview.resolution * 0.7) return
         val bounds = detailBounds(look, view.aspect, area)
         val known = pending ?: overview.shown
-        if (known != null && stillFits(known, bounds)) return
+        if (known != null && stillFits(known, bounds)) {
+            if (pending == null) onSettled()
+            return
+        }
         val saved = overview.saved?.takeIf {
             look.x > it.bounds.minX && look.x < it.bounds.maxX && look.y > it.bounds.minY && look.y < it.bounds.maxY
         }

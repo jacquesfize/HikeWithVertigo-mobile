@@ -36,6 +36,7 @@ internal enum class AppIcon(private val drawing: String) {
     FULLSCREEN("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"),
     FULLSCREEN_EXIT("M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"),
     CONTOURS("M10 3.5c5-1.5 11 2 11 7.5 0 6-5 10-10.5 9.5C5.5 20 3 16.5 3 12.5S6 4.7 10 3.5zM11.5 8.5c3-.7 5 .7 5 3 0 2.8-2.5 4.5-5 4.3s-4-1.6-4-3.3 1.5-3.4 4-4z"),
+    PLANTS("M9 3l5 7h-2.5l4 6H2.5l4-6H4zM9 16v5M15.5 21h6l-1-3.5-2.5-1.5-2 2z"),
     DISTANCE("M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"),
     ASCENT("M5 19L19 5M9 5h10v10"),
     DESCENT("M5 5l14 14M19 9v10H9"),

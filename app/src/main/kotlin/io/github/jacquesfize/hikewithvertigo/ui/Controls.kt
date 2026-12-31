@@ -159,7 +159,10 @@ internal fun <T> DropdownButton(legend: String, options: List<Option<T>>, chosen
 
 /** Base map, and what is drawn over it. Stays open, so that each choice is seen on the map behind. */
 @Composable
-internal fun <T> LayersButton(maps: List<Option<T>>, chosen: T, onChoose: (T) -> Unit, contours: Boolean, onContours: (Boolean) -> Unit) {
+internal fun <T> LayersButton(
+    maps: List<Option<T>>, chosen: T, onChoose: (T) -> Unit, contours: Boolean, onContours: (Boolean) -> Unit,
+    plants: Boolean, onPlants: (Boolean) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     val name = stringResource(R.string.map_layers)
     val current = maps.first { it.value == chosen }.label
@@ -184,24 +187,32 @@ internal fun <T> LayersButton(maps: List<Option<T>>, chosen: T, onChoose: (T) ->
                     for (o in maps) OptionBox(o, o.value == chosen, onChoose, Modifier.fillMaxWidth().heightIn(min = Touch), Alignment.CenterStart, padding)
                 }
                 Separator(Modifier.padding(vertical = 3.dp))
-                Row(
-                    Modifier.fillMaxWidth().clip(Inner).toggleable(contours, role = Role.Switch, onValueChange = onContours).heightIn(min = Touch).padding(padding),
-                    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
-                ) {
-                    AppIcon(AppIcon.CONTOURS)
-                    Text(stringResource(R.string.map_contours), Modifier.weight(1f), style = Type.Small, fontWeight = FontWeight.SemiBold)
-                    // The row says its state to screen readers
-                    Switch(
-                        contours, null,
-                        colors = SwitchDefaults.colors(
-                            checkedTrackColor = Palette.PrimaryDark, uncheckedTrackColor = Palette.Panel,
-                            uncheckedThumbColor = Palette.InkSoft, uncheckedBorderColor = Palette.InkSoft,
-                        ),
-                    )
-                }
+                LayerSwitch(AppIcon.CONTOURS, stringResource(R.string.map_contours), contours, onContours, padding)
+                LayerSwitch(AppIcon.PLANTS, stringResource(R.string.map_plants), plants, onPlants, padding, stringResource(R.string.map_plants_help))
             }
         }
     }
+}
+
+/** One thing drawn over the map, shown or not. */
+@Composable
+private fun LayerSwitch(icon: AppIcon, name: String, shown: Boolean, onShown: (Boolean) -> Unit, padding: PaddingValues, help: String? = null) = Row(
+    Modifier.fillMaxWidth().clip(Inner).toggleable(shown, role = Role.Switch, onValueChange = onShown).heightIn(min = Touch).padding(padding),
+    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+) {
+    AppIcon(icon)
+    Column(Modifier.weight(1f)) {
+        Text(name, style = Type.Small, fontWeight = FontWeight.SemiBold)
+        if (help != null) Text(help, color = Palette.InkSoft, style = Type.Tiny)
+    }
+    // The row says its state to screen readers
+    Switch(
+        shown, null,
+        colors = SwitchDefaults.colors(
+            checkedTrackColor = Palette.PrimaryDark, uncheckedTrackColor = Palette.Panel,
+            uncheckedThumbColor = Palette.InkSoft, uncheckedBorderColor = Palette.InkSoft,
+        ),
+    )
 }
 
 /** Button of the map with a word for a picture; [label] says it to screen readers. */

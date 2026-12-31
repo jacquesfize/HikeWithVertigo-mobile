@@ -7,9 +7,11 @@ import io.github.jacquesfize.hikewithvertigo.core.HeightGrid
 import io.github.jacquesfize.hikewithvertigo.core.Here
 import io.github.jacquesfize.hikewithvertigo.core.LonLat
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
+import io.github.jacquesfize.hikewithvertigo.core.Plant
 import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
 import io.github.jacquesfize.hikewithvertigo.core.Section
 import io.github.jacquesfize.hikewithvertigo.core.Spot
+import io.github.jacquesfize.hikewithvertigo.core.TrackSample
 import io.github.jacquesfize.hikewithvertigo.core.TrekAnalysis
 
 /** Ground and maps for the 3D views, implemented over :data. Safe to call from any thread; cancellable. */
@@ -18,6 +20,8 @@ interface SceneSource {
     suspend fun terrain(bounds: Bounds, origin: LonLat, cellSize: Double): HeightGrid
     /** Map picture whose edges match the bounds exactly (top = north). With [whole], fails rather than leave gaps. */
     suspend fun map(layer: MapLayer, bounds: Bounds, origin: LonLat, whole: Boolean = false): Bitmap
+    /** Trees, bushes and rocks inside these bounds, away from the trail. Empty where nothing is known. */
+    suspend fun plants(bounds: Bounds, origin: LonLat, trail: List<TrackSample>): List<Plant>
 }
 
 enum class SceneError { TERRAIN, TILES, GRAPHICS }
@@ -46,6 +50,8 @@ interface Overview {
     fun setLayer(layer: MapLayer)
     /** Draws lines of equal altitude on the terrain. */
     fun setContours(shown: Boolean)
+    /** Shows trees, bushes and rocks up close, seen from the side. They never hide the trail. Off at first. */
+    fun setPlants(shown: Boolean)
     /** Looks straight down with north up, also for the places asked for later; false looks from the side again. */
     fun setFlat(flat: Boolean)
     /** Comes closer (2 = twice) or goes away (0.5). Keeps following the person, unlike their fingers. */
@@ -87,6 +93,8 @@ interface WalkListener {
 /** A section seen while walking on it, and the trail around it. WalkView implements it. Call it on the main thread. */
 interface Walk {
     var listener: WalkListener?
+    /** Shows trees, bushes and rocks. Off at first. */
+    fun setPlants(shown: Boolean)
     /** Loads the terrain and stands at [from], metres along the trail. For the section already shown, only colours the trail again. */
     fun show(trek: TrekAnalysis, scored: ScoredTrek, section: Section, from: Double = section.startDist)
     fun setLayer(layer: MapLayer)

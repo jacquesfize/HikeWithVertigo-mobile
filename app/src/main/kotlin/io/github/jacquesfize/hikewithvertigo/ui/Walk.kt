@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
@@ -107,7 +108,8 @@ private fun WalkButton(section: Section) {
 
 @Composable
 private fun BoxScope.WalkLayer(view: (Context) -> View, safe: PaddingValues, ownCredits: Boolean) {
-    val state by trekModel().state.collectAsStateWithLifecycle()
+    val treks = trekModel()
+    val state by treks.state.collectAsStateWithLifecycle()
     val walk = walkModel()
     val trek = state.trek ?: return
     val scored = state.scored ?: return
@@ -126,7 +128,7 @@ private fun BoxScope.WalkLayer(view: (Context) -> View, safe: PaddingValues, own
     }
     BackHandler { walk.close() }
     if (walk.phase == Phase.ASKING) Notice(walk, Modifier.align(Alignment.Center).padding(safe))
-    else WalkScreen(view, trek, scored, section!!, state.sections, state.layer, walk, safe, ownCredits)
+    else WalkScreen(view, trek, scored, section!!, state.sections, state.layer, state.plants, treks::setPlants, walk, safe, ownCredits)
 }
 
 /** This view may upset the very people the app is for: it says so first. */
@@ -148,6 +150,7 @@ private fun Notice(walk: WalkViewModel, modifier: Modifier) = Column(
 @Composable
 private fun WalkScreen(
     create: (Context) -> View, trek: OpenTrek, scored: ScoredTrek, section: Section, sections: List<Section>, layer: MapLayer,
+    plants: Boolean, onPlants: (Boolean) -> Unit,
     walk: WalkViewModel, safe: PaddingValues, ownCredits: Boolean,
 ) = BoxWithConstraints(Modifier.fillMaxSize().background(Palette.Ground)) {
     var scene by remember { mutableStateOf<Walk?>(null) }
@@ -190,6 +193,7 @@ private fun WalkScreen(
     val bottom = with(LocalDensity.current) { safe.calculateBottomPadding().roundToPx() }
     LaunchedEffect(scene, bottom) { scene?.setInsets(bottom) }
     LaunchedEffect(scene, layer) { scene?.setLayer(layer) }
+    LaunchedEffect(scene, plants) { scene?.setPlants(plants) }
     LaunchedEffect(scene, scored) {
         // A screen built again goes on from the same place
         val from = (walk.dist ?: section.startDist).coerceIn(section.startDist, section.endDist)
@@ -198,7 +202,10 @@ private fun WalkScreen(
 
     tip?.let { Tip(it, constraints.maxWidth) }
     Column(Modifier.fillMaxSize().padding(safe)) {
-        AppButton(stringResource(R.string.walk_back), walk::close, Modifier.padding(Margin), AppIcon.PREVIOUS)
+        Row(Modifier.fillMaxWidth().padding(Margin), Arrangement.SpaceBetween) {
+            AppButton(stringResource(R.string.walk_back), walk::close, icon = AppIcon.PREVIOUS)
+            PlantsButton(plants, onPlants)
+        }
         Box(Modifier.weight(1f))
         Controls({ scene }, walk, section, sections, { playing }, { atEnd }, Modifier.padding(start = Margin, end = Margin, bottom = 6.dp))
         if (ownCredits) Credits(layer, trek.analysis.terrain, Modifier.align(Alignment.End))
@@ -213,6 +220,17 @@ private fun WalkScreen(
         Modifier.align(Alignment.Center).panel().padding(horizontal = 20.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
         fontWeight = FontWeight.SemiBold,
     )
+}
+
+/** The scenery may hide the drop, or make it easier to bear: the person chooses on the spot. */
+@Composable
+private fun PlantsButton(shown: Boolean, onShown: (Boolean) -> Unit) {
+    val name = stringResource(R.string.map_plants)
+    Box(
+        Modifier.panel(if (shown) Palette.PrimaryDark else Palette.Line, if (shown) 2.dp else 1.dp).size(Touch).toggleable(shown, role = Role.Switch, onValueChange = onShown)
+            .semantics { contentDescription = name },
+        contentAlignment = Alignment.Center,
+    ) { AppIcon(AppIcon.PLANTS, tint = if (shown) Palette.PrimaryDark else Palette.InkSoft) }
 }
 
 /** Play button, and the place in the chosen section. Reads the place itself, so that only this part changes at each step. */

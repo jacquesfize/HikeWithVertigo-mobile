@@ -85,6 +85,28 @@ class WalkViewTest {
         assertTrue(main { activity.events.none { "error" in it } })
     }
 
+    @Test fun walksAmongPlants() {
+        picture("bare")
+        main { walk.setPlants(true) }
+        until("plants") { walk.planted3d > 0 }
+        picture("plants")
+        val before = main { walk.planted3d }
+        Thread.sleep(1000)
+        val drawn = main { walk.drawn }
+        Thread.sleep(1500)
+        assertEquals("nothing is drawn at rest", drawn, main { walk.drawn })
+        assertEquals(before, main { walk.planted3d })
+        val held = main { walk.holds }
+        main { walk.setPlants(false) }
+        Thread.sleep(500)
+        assertEquals(0, main { walk.planted3d })
+        assertTrue("freed", main { walk.holds } < held)
+        activity.source.failPlants = true
+        main { walk.setPlants(true) }
+        Thread.sleep(1000)
+        assertTrue(main { activity.events.none { "error" in it } })
+    }
+
     @Test fun showsLadderBridgeAndCable() {
         assertEquals(
             setOf(Equipment.LADDER, Equipment.BRIDGE, Equipment.CABLE, Equipment.VIA_FERRATA, Equipment.ASSISTED), main { walk.signs.map { it.kind }.toSet() },

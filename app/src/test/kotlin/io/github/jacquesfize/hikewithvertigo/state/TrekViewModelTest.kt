@@ -271,6 +271,14 @@ class TrekViewModelTest {
         assertNull(model(saved).also { advanceUntilIdle() }.state.value.selected)
     }
 
+    @Test fun remembersWhetherTreesAreWanted() = scope.runTest {
+        val model = model().also { advanceUntilIdle() }
+        assertEquals(true, model.state.value.plants)
+        model.setPlants(false)
+        advanceUntilIdle()
+        assertEquals(false, model().also { advanceUntilIdle() }.state.value.plants)
+    }
+
     @Test fun doesNotInsistOnADocumentThatIsGone() = scope.runTest {
         val saved = SavedStateHandle()
         model(saved).open(document)

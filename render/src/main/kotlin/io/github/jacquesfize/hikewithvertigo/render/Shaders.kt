@@ -162,6 +162,34 @@ void main() {
 }
 """
 
+/** Many copies of one shape, each with its own place, size and turn. Goes with COLOR_FRAGMENT. */
+internal const val PLANT_VERTEX = """
+layout(location = 0) in vec3 aPosition;
+layout(location = 1) in vec4 aNormal;
+layout(location = 2) in vec3 aPlace;
+/** Height, width, turn. */
+layout(location = 3) in vec3 aSize;
+uniform mat4 uView;
+uniform mat4 uProjection;
+uniform vec3 uColors[6];
+uniform float uGrowth;
+out vec3 vNormal;
+out float vAway;
+flat out vec3 vColor;
+void main() {
+  float c = cos(aSize.z);
+  float s = sin(aSize.z);
+  mat3 turn = mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c);
+  vec3 size = aSize.yxy;
+  vNormal = turn * (aNormal.xyz / size);
+  // No two trees have quite the same colour
+  vColor = uColors[int(aNormal.w * 32767.0 + 0.5)] * (0.88 + 0.24 * fract(aSize.z * 7.13));
+  vec4 seen = uView * vec4(aPlace + turn * (aPosition * size) * uGrowth, 1.0);
+  vAway = -seen.z;
+  gl_Position = uProjection * seen;
+}
+"""
+
 /** Shapes already placed on the screen. */
 internal const val OVERLAY_VERTEX = """
 layout(location = 0) in vec2 aPosition;
@@ -262,5 +290,9 @@ in vec2 vUv;
 uniform sampler2D uPicture;
 uniform float uAlpha;
 out vec4 color;
-void main() { color = texture(uPicture, vUv) * uAlpha; }
+void main() {
+  color = texture(uPicture, vUv) * uAlpha;
+  // Trees leave what is painted here alone: that must not include the empty corners
+  if (color.a < 0.02) discard;
+}
 """

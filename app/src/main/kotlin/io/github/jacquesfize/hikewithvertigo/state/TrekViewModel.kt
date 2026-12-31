@@ -73,6 +73,8 @@ data class TrekUiState(
     val move: MapMove? = null,
     val layer: MapLayer = MapLayer.IGN,
     val contours: Boolean = false,
+    /** Trees, bushes and rocks up close. */
+    val plants: Boolean = true,
     /** The map is seen from straight above. */
     val flat: Boolean = false,
     val fullscreen: Boolean = false,
@@ -88,6 +90,8 @@ data class TrekUiState(
     /** The sliders no longer stand where the preset puts them. */
     val adjusted: Boolean get() = settings.weights != PRESETS.getValue(settings.preset).weights
 }
+
+private const val PLANTS_KEY = "plants"
 
 class TrekViewModel(
     private val documents: Documents,
@@ -120,7 +124,9 @@ class TrekViewModel(
     init {
         restored = viewModelScope.launch {
             val settings = readVertigo(texts.read(VERTIGO_KEY))
-            _state.update { it.copy(settings = settings) }
+            // Kept for the next hikes too: someone who wants a clear view of the drop wants it each time
+            val plants = texts.read(PLANTS_KEY) != "off"
+            _state.update { it.copy(settings = settings, plants = plants) }
         }
         viewModelScope.launch {
             restored.join()
@@ -268,6 +274,11 @@ class TrekViewModel(
     fun setContours(shown: Boolean) {
         saved[CONTOURS] = shown
         _state.update { it.copy(contours = shown) }
+    }
+
+    fun setPlants(shown: Boolean) {
+        _state.update { it.copy(plants = shown) }
+        viewModelScope.launch { texts.write(PLANTS_KEY, if (shown) "on" else "off") }
     }
 
     fun setFlat(flat: Boolean) {

@@ -17,9 +17,12 @@ import io.github.jacquesfize.hikewithvertigo.core.HeightGrid
 import io.github.jacquesfize.hikewithvertigo.core.Here
 import io.github.jacquesfize.hikewithvertigo.core.LonLat
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
+import io.github.jacquesfize.hikewithvertigo.core.Plant
+import io.github.jacquesfize.hikewithvertigo.core.PlantKind
 import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
 import io.github.jacquesfize.hikewithvertigo.core.Spot
 import io.github.jacquesfize.hikewithvertigo.core.TerrainSource
+import io.github.jacquesfize.hikewithvertigo.core.TrackSample
 import io.github.jacquesfize.hikewithvertigo.core.fixtureTrek
 import java.io.File
 import kotlin.math.abs
@@ -40,6 +43,8 @@ class DemoSource(var wait: Long = 300, /** 20 m deep, across the trail, for a br
     @Volatile var failMap = false
     @Volatile var terrains = 0
     @Volatile var maps = 0
+    @Volatile var gardens = 0
+    @Volatile var failPlants = false
 
     private fun height(x: Double, y: Double): Double {
         if (x < -1300 && y > 330) return Double.NaN
@@ -68,6 +73,21 @@ class DemoSource(var wait: Long = 300, /** 20 m deep, across the trail, for a br
             height(bounds.minX + (it % w + 0.5) / w * (bounds.maxX - bounds.minX), bounds.maxY - (it / w + 0.5) / h * (bounds.maxY - bounds.minY)).toFloat()
         }
         return HeightGrid(bounds, w, h, data, TerrainSource.IGN)
+    }
+
+    /** One of each kind in turn, every 9 m. */
+    override suspend fun plants(bounds: Bounds, origin: LonLat, trail: List<TrackSample>): List<Plant> {
+        gardens++
+        delay(wait)
+        if (failPlants) error("plants asked to fail")
+        return (floor(bounds.minX / 9).toInt()..floor(bounds.maxX / 9).toInt()).flatMap { i ->
+            (floor(bounds.minY / 9).toInt()..floor(bounds.maxY / 9).toInt()).mapNotNull { j ->
+                val kind = PlantKind.entries[(i + 3 * j).mod(4)]
+                val height = when (kind) { PlantKind.CONIFER -> 13f; PlantKind.BROADLEAF -> 11f; PlantKind.SHRUB -> 1.2f; PlantKind.ROCK -> 0.8f }
+                val width = when (kind) { PlantKind.CONIFER -> 4.5f; PlantKind.BROADLEAF -> 6f; PlantKind.SHRUB -> 1.8f; PlantKind.ROCK -> 1.4f }
+                Plant(kind, i * 9.0, j * 9.0, height, width, (i * 7 + j * 3) % 6f).takeIf { abs(it.y - trailY(it.x)) > 6 }
+            }
+        }
     }
 
     /** Checks of 100 m, the four sides by name, and the true line of the trail in pink. */
@@ -218,6 +238,8 @@ class DemoActivity : Activity() {
             val word = order.split(' ')
             when (word[0]) {
                 "contours" -> map.setContours(word[1] == "on")
+                "plants" -> { map.setPlants(word[1] == "on"); walk?.setPlants(word[1] == "on") }
+                "flat" -> map.setFlat(word[1] == "on")
                 "layer" -> map.setLayer(MapLayer.valueOf(word[1]))
                 "select" -> map.select(word.getOrNull(1)?.let { fixture.second.sections[it.toInt()] })
                 "visit" -> map.visit(word[1].toInt(), word[2].toInt())

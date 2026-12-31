@@ -68,6 +68,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     private var visiting = false
     private var layer = MapLayer.IGN
     private var contours = false
+    private var plantsShown = false
     /** Seen from straight above. */
     private var flat = false
     /** Last direction of north told to the listener. */
@@ -96,6 +97,11 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     private var base: Base? = null
     private var patch: Patch? = null
     private var ground = Ground(null)
+    private var plants: PlantField? = null
+    /** The square whose plants were asked for: failures are not asked for again and again. */
+    private var planted: Patch? = null
+    /** Scenery: neither its loading nor its failure is worth telling. */
+    private val planting = Jobs(scope) {}
     private var trail: TrailGeometry? = null
     private var runs = emptyList<Run>()
     /** Equipment along the trail and its shapes, which do not change with the ground. */
@@ -109,7 +115,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         scope, density, { orbit.camera }, { ground }, { trail?.points.orEmpty() },
         { base?.let { orbit.camera.distance + it.mesh.bounds.longestSide * 1.5 } ?: 0.0 }, ::redraw,
     )
-    private val detail = Detail(scope, source, density, { orbit.camera }, ::detailBase, ::showPatch)
+    private val detail = Detail(scope, source, density, { orbit.camera }, ::detailBase, ::showPatch, ::loadPlants)
     private val gestures = Gestures(context, density, orbit, { !flat }, ::onTap) {
         endFollow()
         led = false
@@ -143,6 +149,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     internal val drawn get() = stage?.drawn ?: 0
     internal val camera get() = orbit.camera
     internal val sharp get() = patch != null
+    internal val planted3d get() = plants?.count ?: 0
 
     init {
         if (stage != null) addView(stage, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -188,6 +195,14 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         if (shown == contours) return
         contours = shown
         altitudes.show(shown)
+    }
+
+    override fun setPlants(shown: Boolean) {
+        if (shown == plantsShown) return
+        plantsShown = shown
+        if (!shown) dropPlants()
+        // Loading waits for the camera to rest, and for the end of following: see [loadPlants]
+        redraw()
     }
 
     override fun setFlat(flat: Boolean) {
@@ -252,7 +267,10 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     override fun setHere(here: Here?, follow: Boolean) {
         if (!follow || !following) near = false
         // A square on its way would be laid, or asked for, while the person walks
-        if (follow && !following) detail.cancel()
+        if (follow && !following) {
+            detail.cancel()
+            cancelPlanting()
+        }
         following = follow
         this.here = here
         placeHere()
@@ -436,9 +454,39 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         lay(heights, line)
     }
 
+    /** Called by [detail], which stays silent while nothing may be asked for. */
+    private fun loadPlants() {
+        val trek = trek ?: return
+        val square = patch ?: return
+        if (!plantsShown || flat || planted === square || plantGrowth(orbit.camera) == 0f) return
+        planted = square
+        val heights = ground
+        planting.run("plants", onError = {
+            // Those of an earlier square stand on other ground
+            plants = null
+            redraw()
+        }) {
+            plants = withContext(Dispatchers.Default) { buildPlants(source.plants(square.area.bounds, trek.origin, trek.samples), heights, square.mesh.origin) }
+            redraw()
+        }
+    }
+
+    private fun cancelPlanting() {
+        if (!planting.active("plants")) return
+        planting.cancelAll()
+        planted = null
+    }
+
+    private fun dropPlants() {
+        planting.cancelAll()
+        planted = null
+        plants = null
+    }
+
     /** Back to the overview alone. */
     private fun dropPatch() {
         detail.cancel()
+        dropPlants()
         val trek = trek ?: return
         if (patch == null) return
         patch = null
@@ -452,6 +500,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         jobs.cancelAll()
         quiet.cancelAll()
         detail.cancel()
+        dropPlants()
         altitudes.clear()
         orbit.stop()
         base = null
@@ -568,6 +617,8 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
             orbit.camera, terrains, line?.let { TrailLayer(it, runs, outlined) }, sprites(line), if (contours) density else 0f,
             distance + orbit.extent * 0.2, distance + orbit.extent * 4, density, ring.takeIf { !capturing },
             equipment = models.map { it.layer(orbit.camera) }, equipmentRelief = relief(layer),
+            // From straight above they would only hide the map
+            plants = plants?.takeIf { !flat }?.let { field -> plantGrowth(orbit.camera).takeIf { it > 0 }?.let { PlantLayer(field, it, behindTrail = true) } },
         )
     }
 

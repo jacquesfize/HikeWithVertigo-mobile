@@ -30,6 +30,10 @@ private const val MAX_PICTURES = 120
 // GL_EXT_texture_filter_anisotropic is not in the Android constants
 private const val MAX_ANISOTROPY = 0x84FF
 private const val ANISOTROPY = 0x84FE
+/** Beyond this distance plants get their simple shape, metres. */
+private const val PLANT_NEAR = 110.0
+/** Their facets need stronger light than the ground, whose map has shadows of its own. */
+private const val PLANT_RELIEF = 0.7f
 
 /** Draws the newest [frame]. Everything here runs on the graphics thread, except [frame] and [capture]. */
 internal class GlRenderer(
@@ -49,6 +53,7 @@ internal class GlRenderer(
     private val meshes = IdentityHashMap<MeshData, IntArray>()
     private val lines = IdentityHashMap<TrailGeometry, IntArray>()
     private val maps = IdentityHashMap<MapImage, Int>()
+    private val plants = IdentityHashMap<PlantField, Int>()
     private val pictures = mutableMapOf<String, Int>()
     private var emptyArray = 0
     private var width = 1
@@ -77,10 +82,11 @@ internal class GlRenderer(
         meshes.clear()
         lines.clear()
         maps.clear()
+        plants.clear()
         pictures.clear()
     }
 
-    internal val holds get() = meshes.size
+    internal val holds get() = meshes.size + plants.size
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
         this.width = max(1, width)
@@ -132,17 +138,71 @@ internal class GlRenderer(
         for (t in f.terrains) drawTerrain(f, t, projection)
         f.models?.let { drawColors(f, it, projection) }
         drawEquipment(f, projection)
+        f.plants?.takeIf { !it.behindTrail }?.let { drawPlants(f, it, projection) }
         // From here nothing writes depth: the order alone decides what is on top
         glDepthMask(false)
         glEnable(GL_BLEND)
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
         f.band?.let { drawColors(f, it, projection, "FLAT") }
         f.trail?.let { drawTrail(f, it, projection) }
+        val last = f.plants?.takeIf { it.behindTrail }
+        if (last != null) keepPainted()
         f.ring?.let { drawRing(f, it, projection) }
         drawSprites(f, projection)
+        if (last != null) {
+            // Drawn last but only around the trail: it is hidden by hills as usual, and never by trees
+            glStencilFunc(GL_EQUAL, 0, 0xFF)
+            glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP)
+            glDepthMask(true)
+            glDisable(GL_BLEND)
+            drawPlants(f, last, projection)
+            glDisable(GL_STENCIL_TEST)
+            glEnable(GL_BLEND)
+            glDepthMask(false)
+        }
         drawOverlays(f.overlays)
         glDepthMask(true)
         glBindVertexArray(0)
+    }
+
+    /** Marks every pixel painted from here on. */
+    private fun keepPainted() {
+        glEnable(GL_STENCIL_TEST)
+        glStencilFunc(GL_ALWAYS, 1, 0xFF)
+        glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE)
+    }
+
+    private fun drawPlants(f: Frame, layer: PlantLayer, projection: FloatArray) {
+        val field = layer.field
+        val p = program("plant", PLANT_VERTEX, COLOR_FRAGMENT)
+        glUseProgram(p.id)
+        glUniformMatrix4fv(p["uView"], 1, false, f.camera.viewMatrix(field.origin), 0)
+        glUniformMatrix4fv(p["uProjection"], 1, false, projection, 0)
+        glUniform3fv(p["uColors"], PLANT_COLORS.size, PLANT_COLORS.flatMap { rgb(it).asList() }.toFloatArray(), 0)
+        glUniform1f(p["uGrowth"], layer.growth)
+        glUniform1f(p["uRelief"], PLANT_RELIEF)
+        glUniform2f(p["uFog"], f.fogFrom.toFloat(), f.fogTo.toFloat())
+        glUniform3fv(p["uMist"], 1, rgb(MIST), 0)
+        val places = plants.getOrPut(field) {
+            IntArray(1).also { glGenBuffers(1, it, 0) }[0].also { upload(GL_ARRAY_BUFFER, it, field.places, field.places.limit()) }
+        }
+        val from = f.camera.position - field.origin
+        for ((kind, squares) in field.squares) {
+            val (fine, simple) = PLANT_SHAPES.getValue(kind)
+            for (square in f.camera.sees(squares, field.origin)) {
+                val near = ((square.low + square.high) * 0.5 - from).length < PLANT_NEAR
+                val shape = if (near) fine else simple
+                glBindVertexArray(meshArray(shape))
+                glBindBuffer(GL_ARRAY_BUFFER, places)
+                // OpenGL ES 3.0 cannot start at a given instance: the pointers move instead
+                for (i in 0..1) {
+                    glEnableVertexAttribArray(2 + i)
+                    glVertexAttribDivisor(2 + i, 1)
+                    glVertexAttribPointer(2 + i, 3, GL_FLOAT, false, PlantField.STRIDE, square.first * PlantField.STRIDE + i * 12)
+                }
+                glDrawElementsInstanced(GL_TRIANGLES, shape.indices.limit(), GL_UNSIGNED_INT, 0, square.count)
+            }
+        }
     }
 
     private fun drawTerrain(f: Frame, t: TerrainLayer, projection: FloatArray) {
@@ -184,19 +244,21 @@ internal class GlRenderer(
         }
     }
 
+    /** Its vertex array, uploaded the first time. */
+    private fun meshArray(mesh: MeshData): Int = meshes.getOrPut(mesh) {
+        val ids = newArray(2)
+        upload(GL_ARRAY_BUFFER, ids[1], mesh.vertices, mesh.vertices.limit())
+        upload(GL_ELEMENT_ARRAY_BUFFER, ids[2], mesh.indices, mesh.indices.limit() * 4)
+        glEnableVertexAttribArray(0)
+        glVertexAttribPointer(0, 3, GL_FLOAT, false, MeshData.STRIDE, 0)
+        glEnableVertexAttribArray(1)
+        glVertexAttribPointer(1, 4, GL_SHORT, true, MeshData.STRIDE, 12)
+        ids
+    }[0]
+
     /** [parts]: the only ones to draw, or null for all. */
     private fun drawMesh(mesh: MeshData, parts: List<MeshPart>? = null) {
-        val ids = meshes.getOrPut(mesh) {
-            val ids = newArray(2)
-            upload(GL_ARRAY_BUFFER, ids[1], mesh.vertices, mesh.vertices.limit())
-            upload(GL_ELEMENT_ARRAY_BUFFER, ids[2], mesh.indices, mesh.indices.limit() * 4)
-            glEnableVertexAttribArray(0)
-            glVertexAttribPointer(0, 3, GL_FLOAT, false, MeshData.STRIDE, 0)
-            glEnableVertexAttribArray(1)
-            glVertexAttribPointer(1, 4, GL_SHORT, true, MeshData.STRIDE, 12)
-            ids
-        }
-        glBindVertexArray(ids[0])
+        glBindVertexArray(meshArray(mesh))
         // 32-bit: a grid of 340 x 340 has more corners than 16 bits can number
         if (parts == null) glDrawElements(GL_TRIANGLES, mesh.indices.limit(), GL_UNSIGNED_INT, 0)
         else for (p in parts) glDrawElements(GL_TRIANGLES, p.count, GL_UNSIGNED_INT, p.first * 4)
@@ -248,9 +310,9 @@ internal class GlRenderer(
         glStencilFunc(GL_ALWAYS, 1, 0xFF)
         glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE)
         drawAll()
-        // The farthest depth, and a clean stencil for the trail
+        // The farthest depth. The marks stay: with this depth nothing counts as hidden, and trees must not cover the models
         glStencilFunc(GL_EQUAL, 1, 0xFF)
-        glStencilOp(GL_KEEP, GL_KEEP, GL_ZERO)
+        glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP)
         glColorMask(false, false, false, false)
         glDepthFunc(GL_ALWAYS)
         glDepthRangef(1f, 1f)
@@ -299,6 +361,7 @@ internal class GlRenderer(
         glDisable(GL_STENCIL_TEST)
         glDepthFunc(GL_LEQUAL)
         glUniform1f(p["uOnce"], 0f)
+        if (f.plants?.behindTrail == true) keepPainted()
 
         trail.outlined?.let { draw(it, width(4) + OUTLINE, INK) }
         for (r in trail.runs) draw(r, width(r.level) + CASING, WHITE)
@@ -382,13 +445,15 @@ internal class GlRenderer(
             glDeleteBuffers(ids.size - 1, ids, 1)
         }
         meshes.entries.removeIf { (mesh, ids) ->
-            val used = f?.models?.mesh === mesh || f?.band?.mesh === mesh || f?.equipment.orEmpty().any { it.mesh === mesh } || terrains.any { it.mesh.ground === mesh || it.mesh.wall === mesh }
+            val shape = f?.plants != null && PLANT_SHAPES.values.any { (fine, simple) -> fine === mesh || simple === mesh }
+            val used = shape || f?.models?.mesh === mesh || f?.band?.mesh === mesh || f?.equipment.orEmpty().any { it.mesh === mesh } || terrains.any { it.mesh.ground === mesh || it.mesh.wall === mesh }
             (!used).also { if (it) free(ids) }
         }
         lines.entries.removeIf { (line, ids) -> (f?.trail?.geometry !== line && f?.ring?.geometry !== line).also { if (it) free(ids) } }
         maps.entries.removeIf { (image, id) ->
             terrains.none { it.image === image }.also { if (it) glDeleteTextures(1, intArrayOf(id), 0) }
         }
+        plants.entries.removeIf { (field, id) -> (f?.plants?.field !== field).also { if (it) glDeleteBuffers(1, intArrayOf(id), 0) } }
         if (pictures.size > MAX_PICTURES) {
             val used = f?.sprites.orEmpty().mapTo(mutableSetOf()) { it.picture }
             pictures.entries.removeIf { (name, id) -> (name !in used).also { if (it) glDeleteTextures(1, intArrayOf(id), 0) } }

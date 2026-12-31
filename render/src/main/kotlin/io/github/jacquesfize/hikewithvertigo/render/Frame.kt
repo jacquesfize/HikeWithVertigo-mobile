@@ -46,6 +46,13 @@ internal class ColorLayer(val mesh: MeshData, val origin: Vec3, val colors: Long
 /** A solid thing on the overview: its own [axes], scaled, and those of its normals, from the ground at [position]. */
 internal class ModelLayer(val mesh: MeshData, val position: Vec3, val axes: List<Vec3>, val normals: List<Vec3>)
 
+/** [growth]: share of their full size, 0-1. */
+internal class PlantLayer(
+    val field: PlantField, val growth: Float,
+    /** Never drawn over the trail and the signs, whatever stands in front. */
+    val behindTrail: Boolean,
+)
+
 internal class Frame(
     val camera: Camera,
     val terrains: List<TerrainLayer>,
@@ -70,6 +77,7 @@ internal class Frame(
     val equipment: List<ModelLayer> = emptyList(),
     /** Shading of [equipment], 0-1. */
     val equipmentRelief: Float = 0f,
+    val plants: PlantLayer? = null,
 )
 
 /** Strength of the shading: photos and maps already carry some of their own. */
