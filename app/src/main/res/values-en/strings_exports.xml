@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="exports_title">Export</string>
+    <string name="exports_gpx">Annotated GPX track</string>
+    <string name="exports_gpx_short">GPX track</string>
+    <string name="exports_report">Printable PDF report</string>
+    <string name="exports_report_short">Report</string>
+    <string name="exports_image">PNG image of the map</string>
+    <string name="exports_image_short">Image</string>
+    <string name="exports_save">Save…</string>
+    <string name="exports_share">Share…</string>
+    <string name="exports_share_hint">The file holds the whole route.</string>
+    <string name="exports_making_gpx">Creating the track…</string>
+    <string name="exports_making_report">Creating the report…</string>
+    <string name="exports_making_image">Creating the image…</string>
+    <string name="exports_saving">Saving…</string>
+    <string name="exports_saved">File saved.</string>
+    <string name="exports_without_map">The report does not include the map, which was not shown yet. To add it, wait for the map to finish loading, then try again.</string>
+    <string name="exports_gpx_failed">The track could not be created. Check the free space on the device, then try again.</string>
+    <string name="exports_report_failed">The report could not be created. Check the free space on the device, then try again.</string>
+    <string name="exports_image_failed">The image could not be created. Wait for the map to finish loading, then try again.</string>
+    <string name="exports_save_failed">The file could not be saved there. Choose another folder.</string>
+    <string name="exports_no_app">No app on this device can do this.</string>
+    <string name="exports_pair">%1$s: %2$s</string>
+
+    <string name="report_title">Difficult sections for people with a fear of heights</string>
+    <string name="report_date">Prepared on %1$s</string>
+    <string name="report_exposed">Exposed sections</string>
+    <string name="report_none">none detected</string>
+    <string name="report_sections">Difficult sections</string>
+    <string name="report_level">Level</string>
+    <string name="report_km">Position</string>
+    <string name="report_length">Length</string>
+    <string name="report_drop">Largest drop</string>
+    <string name="report_reasons">Why</string>
+    <string name="report_map">Map of the route</string>
+    <string name="report_settings">Settings used</string>
+    <string name="report_preset">Sensitivity</string>
+    <string name="report_page">HikeWithVertigo, page %1$d of %2$d</string>
+</resources>

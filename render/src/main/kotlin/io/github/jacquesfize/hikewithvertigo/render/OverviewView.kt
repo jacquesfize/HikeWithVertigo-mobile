@@ -196,7 +196,16 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         redraw()
     }
 
-    override suspend fun capture(): Bitmap? = stage?.capture()
+    override suspend fun capture(): Bitmap? {
+        // The old map under the credits of the new one would be wrong
+        if (trail == null || jobs.active("tiles")) return null
+        val (top, bottom) = insetTop to insetBottom
+        val all = stage?.capture() ?: return null
+        val free = all.height - top - bottom
+        // Panels that leave a thin strip would cut the trail away
+        if (free == all.height || free < all.width / 3) return all
+        return Bitmap.createBitmap(all, 0, top, all.width, free).also { if (it !== all) all.recycle() }
+    }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()

@@ -46,5 +46,6 @@ interface Overview {
     fun hover(sample: Int?)
     /** What panels cover on each side, pixels: the view is centred in between. */
     fun setInsets(top: Int, bottom: Int, right: Int = 0)
+    /** What the panels leave free, without them. Null while there is nothing to show, or while another map is loading. */
     suspend fun capture(): Bitmap?
 }

@@ -13,6 +13,7 @@ internal class Jobs(private val scope: CoroutineScope, private val onLoading: (B
     private val slots = mutableMapOf<String, Job>()
     private var running = 0
 
+    fun active(slot: String) = slot in slots
     fun cancel(slot: String) { slots.remove(slot)?.cancel() }
     fun cancelAll() = slots.keys.toList().forEach(::cancel)
 

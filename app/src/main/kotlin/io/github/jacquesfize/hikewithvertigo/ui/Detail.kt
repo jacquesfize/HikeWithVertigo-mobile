@@ -190,7 +190,7 @@ internal fun Detail(
     }
 
     if (trek.analysis.osmAvailable) EquipmentList(trek, formats, onVisit)
-    slots.exports?.invoke()
+    slots.exports?.invoke(state)
 }
 
 /** Puts the given figures in bold where they stand in a sentence. */

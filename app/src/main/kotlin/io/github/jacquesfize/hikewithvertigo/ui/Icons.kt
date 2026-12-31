@@ -25,6 +25,9 @@ import io.github.jacquesfize.hikewithvertigo.core.LEVEL_WIDTH
 /** Line drawings on a 24 x 24 grid, those of web/src/components/AppIcon.vue. */
 internal enum class AppIcon(private val drawing: String) {
     FILE("M6 3h8l5 5v13H6zM14 3v5h5M12.5 18v-6.5M9.5 14l3-3 3 3"),
+    GPX("M3 21h11a3.5 3.5 0 0 0 0-7H6M16.5 11c-3-3-4.5-4.5-4.5-6a4.5 4 0 0 1 9 0c0 1.5-1.5 3-4.5 6zM16.5 5h.01"),
+    PRINT("M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z"),
+    IMAGE("M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9h.01"),
     PREVIOUS("M15 5l-7 7 7 7"),
     NEXT("M9 5l7 7-7 7"),
     DOWN("M5 9l7 7 7-7"),
@@ -75,8 +78,10 @@ internal fun DrawScope.equipmentSymbol(kind: Equipment, topLeft: Offset, scale: 
 
 /** Same look as the marks on the 3D map. */
 @Composable
-internal fun EquipmentIcon(kind: Equipment) = Canvas(Modifier.size(20.dp)) {
-    val u = size.width / 32
+internal fun EquipmentIcon(kind: Equipment) = Canvas(Modifier.size(20.dp)) { equipmentIcon(kind, size.width / 32) }
+
+/** 32 [u] wide. */
+internal fun DrawScope.equipmentIcon(kind: Equipment, u: Float) {
     val corner = Offset(u, u)
     val side = Size(30 * u, 30 * u)
     drawRoundRect(Color.White, corner, side, CornerRadius(6 * u))
@@ -86,8 +91,10 @@ internal fun EquipmentIcon(kind: Equipment) = Canvas(Modifier.size(20.dp)) {
 
 /** A piece of trail as drawn on the profile: dark casing, colour and width by level. */
 @Composable
-internal fun LevelMark(level: Int, modifier: Modifier = Modifier) = Canvas(modifier.size(28.dp, 14.dp)) {
-    val u = size.width / 28
+internal fun LevelMark(level: Int, modifier: Modifier = Modifier) = Canvas(modifier.size(28.dp, 14.dp)) { levelMark(level, size.width / 28) }
+
+/** 28 [u] wide, 14 high. */
+internal fun DrawScope.levelMark(level: Int, u: Float) {
     val ends = Offset(5 * u, 7 * u) to Offset(23 * u, 7 * u)
     val width = LEVEL_WIDTH[level].toFloat() * 3.2f * u
     drawLine(Palette.Ink, ends.first, ends.second, width + 2 * u, StrokeCap.Round)
