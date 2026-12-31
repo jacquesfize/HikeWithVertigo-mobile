@@ -104,6 +104,23 @@ class WalkTest {
     private fun with(vararg at: Pair<IntRange, List<Equipment>>) =
         trek.copy(metrics = trek.metrics.mapIndexed { i, m -> m.copy(equipment = at.find { i in it.first }?.second.orEmpty()) })
 
+    @Test fun `shows equipment from afar, at its real size up close`() {
+        val hike = with(131..133 to listOf(Equipment.BRIDGE), 140..140 to listOf(Equipment.LADDER, Equipment.CABLE))
+        val flat = HeightAt { _, _ -> 1500.0 }
+        val models = buildModels(gearOf(hike)).map { (g, mesh) -> StandingModel(g, mesh, hike, flat) }
+        assertEquals(listOf(listOf(Equipment.BRIDGE), listOf(Equipment.LADDER, Equipment.CABLE)), models.map { it.gear.signs })
+        for (m in models) {
+            fun seenFrom(away: Double): Pair<ModelLayer, Double> {
+                val at = m.top(Camera(Vec3(0.0, 0.0, 1.0), Vec3(0.0, 0.0, 0.0), 400.0, 800.0))
+                val camera = Camera(at + Vec3(0.0, away, away), at, 400.0, 800.0, far = 1e6)
+                val layer = m.layer(camera)
+                return layer to layer.axes[0].length * m.gear.length / camera.unit((camera.position - layer.position).length)
+            }
+            assertTrue(seenFrom(5000.0).second > MIN_MODEL * 0.99)
+            for (axis in seenFrom(20.0).first.axes) assertEquals(1.0, axis.length, 1e-9)
+        }
+    }
+
     @Test fun `stands equipment beside the path, on the higher side`() {
         // Around sample 130 the trail goes east: the ground rises to the north
         val slope = HeightAt { _, y -> 1500 + y }

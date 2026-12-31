@@ -320,6 +320,21 @@ class OverviewViewTest {
         assertTrue("follow end" !in activity.events)
     }
 
+    @Test fun equipmentStandsOnTheMapUnderTheTrail() {
+        // The bridge: planks are the only things of this colour, light or shaded
+        main { map.visit(60, 62) }
+        rest()
+        val picture = runBlocking { withContext(Dispatchers.Main) { map.capture() } }!!
+        File(activity.getExternalFilesDir(null), "bridge.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        var wood = 0
+        for (x in 0 until picture.width step 2) for (y in 0 until picture.height step 2) {
+            val c = picture.getPixel(x, y)
+            if (Color.red(c) - Color.blue(c) in 70..160 && Color.red(c) - Color.green(c) in 15..75) wood++
+        }
+        assertTrue("wood: $wood", wood > 100)
+        assertDrawn()
+    }
+
     @Test fun aNewHikeMayOpenWhileASectionIsShown() {
         main { map.select(activity.fixture.second.sections[0]) }
         rest()

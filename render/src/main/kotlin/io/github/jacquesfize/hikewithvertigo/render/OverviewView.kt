@@ -1,7 +1,6 @@
 package io.github.jacquesfize.hikewithvertigo.render
 
 import io.github.jacquesfize.hikewithvertigo.core.Area
-import io.github.jacquesfize.hikewithvertigo.core.EquipmentMark
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -16,11 +15,7 @@ import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
 import io.github.jacquesfize.hikewithvertigo.core.Section
 import io.github.jacquesfize.hikewithvertigo.core.Spot
 import io.github.jacquesfize.hikewithvertigo.core.TrekAnalysis
-import io.github.jacquesfize.hikewithvertigo.core.bridgeSpan
-import io.github.jacquesfize.hikewithvertigo.core.equipmentMarks
-import io.github.jacquesfize.hikewithvertigo.core.equipmentStretches
 import io.github.jacquesfize.hikewithvertigo.core.headingAt
-import io.github.jacquesfize.hikewithvertigo.core.isBridge
 import io.github.jacquesfize.hikewithvertigo.core.longestSide
 import io.github.jacquesfize.hikewithvertigo.core.overBridges
 import io.github.jacquesfize.hikewithvertigo.core.overviewArea
@@ -41,8 +36,6 @@ private const val CLOSEST = 80.0
 internal const val SIGN = 24f
 /** Distance between stacked signs, as a share of their size. */
 internal const val SIGN_STEP = 1.08f
-/** Keeps the trail visible under a sign, dp. */
-private const val SIGN_LIFT = 5f
 private const val PIN = 38f
 private const val DOT = 18f
 private const val HERE = 24f
@@ -105,7 +98,9 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     private var ground = Ground(null)
     private var trail: TrailGeometry? = null
     private var runs = emptyList<Run>()
-    private var marks = emptyList<EquipmentMark>()
+    /** Equipment along the trail and its shapes, which do not change with the ground. */
+    private var gear = emptyMap<Gear, MeshData>()
+    private var models = emptyList<StandingModel>()
     private var pins = emptyList<Pin>()
     /** Metres per pixel of the overview picture; infinite until it is loaded. */
     private var mapResolution = Double.POSITIVE_INFINITY
@@ -336,10 +331,10 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
 
     private suspend fun build(trek: TrekAnalysis, area: Area, next: Base?) {
         val heights = Ground(next?.grid)
-        val signs = withContext(Dispatchers.Default) { equipmentMarks(equipmentStretches(trek.samples, trek.metrics), trek.samples) }
-        val line = trailOn(trek, signs, heights, area.cell)
+        val shapes = withContext(Dispatchers.Default) { buildModels(gearOf(trek)) }
+        val line = trailOn(trek, shapes.keys, heights, area.cell)
         base = next
-        marks = signs
+        gear = shapes
         orbit.setArea(area.bounds, { x, y -> ground.at(x, y) }, CLOSEST)
         lay(heights, line)
         pins = endPins(line.points, trek.bounds.longestSide)
@@ -348,16 +343,17 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         keepInView()
     }
 
-    private suspend fun trailOn(trek: TrekAnalysis, signs: List<EquipmentMark>, heights: Ground, step: Double) =
+    private suspend fun trailOn(trek: TrekAnalysis, gear: Set<Gear>, heights: Ground, step: Double) =
         withContext(Dispatchers.Default) {
-            val spans = signs.filter { it.kind.isBridge }.map { bridgeSpan(trek.samples, it.start, it.end) }
-            buildTrail(trek.samples, overBridges(heights, spans), step)
+            buildTrail(trek.samples, overBridges(heights, gear.mapNotNull { it.span }), step)
         }
 
-    /** Ground and trail change together, or the line would float or sink for a moment. */
+    /** Ground, trail and equipment change together, or they would float or sink for a moment. */
     private fun lay(heights: Ground, line: TrailGeometry) {
         ground = heights
         trail = line
+        val surface = overBridges(heights, gear.keys.mapNotNull { it.span })
+        models = trek?.let { t -> gear.map { (g, mesh) -> StandingModel(g, mesh, t, surface) } }.orEmpty().filter { it.known }
         applyLevels()
         altitudes.refresh()
         placeHere()
@@ -434,7 +430,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
     private suspend fun showPatch(next: Patch) {
         val trek = trek ?: return
         val heights = Ground(ground.coarse, next.grid)
-        val line = trailOn(trek, marks, heights, max(2.0, next.area.cell))
+        val line = trailOn(trek, gear.keys, heights, max(2.0, next.area.cell))
         quiet.cancel("trail")
         patch = next
         lay(heights, line)
@@ -449,7 +445,7 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         ground = Ground(ground.coarse)
         altitudes.refresh()
         redraw()
-        quiet.run("trail") { lay(ground, trailOn(trek, marks, ground, overviewArea(trek).cell)) }
+        quiet.run("trail") { lay(ground, trailOn(trek, gear.keys, ground, overviewArea(trek).cell)) }
     }
 
     private fun release() {
@@ -465,7 +461,8 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         ring = null
         ground = Ground(null)
         runs = emptyList()
-        marks = emptyList()
+        gear = emptyMap()
+        models = emptyList()
         pins = emptyList()
         mapResolution = Double.POSITIVE_INFINITY
     }
@@ -570,15 +567,18 @@ class OverviewView(context: Context, private val source: SceneSource) : FrameLay
         return Frame(
             orbit.camera, terrains, line?.let { TrailLayer(it, runs, outlined) }, sprites(line), if (contours) density else 0f,
             distance + orbit.extent * 0.2, distance + orbit.extent * 4, density, ring.takeIf { !capturing },
+            equipment = models.map { it.layer(orbit.camera) }, equipmentRelief = relief(layer),
         )
     }
 
     private fun sprites(line: TrailGeometry?): List<Sprite> = buildList {
         addAll(altitudes.sprites())
         val points = line?.points ?: return@buildList
-        for (m in marks) {
-            val shift = SIGN_LIFT + SIGN * (0.5f + m.stack * SIGN_STEP)
-            add(Sprite(Pictures.equipment(m.kind), points[m.index], SIGN * density, SIGN * density, shift * density))
+        for (m in models) {
+            val top = m.top(orbit.camera)
+            m.gear.signs.forEachIndexed { i, kind ->
+                add(Sprite(Pictures.equipment(kind), top, SIGN * density, SIGN * density, SIGN * (0.5f + i * SIGN_STEP) * density))
+            }
         }
         // Start and end stay above equipment
         for (p in pins) add(Sprite(p.picture, points[p.index], PIN * Pictures.PIN_RATIO * density, PIN * density, PIN * 0.46f * density))

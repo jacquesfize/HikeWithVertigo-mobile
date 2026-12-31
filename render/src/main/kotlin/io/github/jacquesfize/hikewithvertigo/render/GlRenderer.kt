@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.opengl.GLES30.*
 import android.opengl.GLSurfaceView
 import android.opengl.GLUtils
+import android.opengl.Matrix
 import android.util.Log
 import io.github.jacquesfize.hikewithvertigo.core.LEVEL_COLORS
 import io.github.jacquesfize.hikewithvertigo.core.LEVEL_WIDTH
@@ -130,6 +131,7 @@ internal class GlRenderer(
         glDisable(GL_STENCIL_TEST)
         for (t in f.terrains) drawTerrain(f, t, projection)
         f.models?.let { drawColors(f, it, projection) }
+        drawEquipment(f, projection)
         // From here nothing writes depth: the order alone decides what is on top
         glDepthMask(false)
         glEnable(GL_BLEND)
@@ -211,6 +213,52 @@ internal class GlRenderer(
         glUniform2f(p["uFog"], f.fogFrom.toFloat(), f.fogTo.toFloat())
         glUniform3fv(p["uMist"], 1, rgb(MIST), 0)
         drawMesh(layer.mesh)
+    }
+
+    /**
+     * Models hide each other and are hidden by the terrain as usual; then their depth is wiped where they are seen,
+     * so that the trail, drawn later, passes over them.
+     */
+    private fun drawEquipment(f: Frame, projection: FloatArray) {
+        if (f.equipment.isEmpty()) return
+        val p = program("colorPLACED", COLOR_VERTEX, COLOR_FRAGMENT, arrayOf("PLACED"))
+        glUseProgram(p.id)
+        glUniformMatrix4fv(p["uProjection"], 1, false, projection, 0)
+        glUniform3fv(p["uColors"], MODEL_COLORS.size, MODEL_COLORS.flatMap { rgb(it).asList() }.toFloatArray(), 0)
+        glUniform1f(p["uRelief"], f.equipmentRelief)
+        glUniform2f(p["uFog"], f.fogFrom.toFloat(), f.fogTo.toFloat())
+        glUniform3fv(p["uMist"], 1, rgb(MIST), 0)
+        val view = FloatArray(16)
+        fun drawAll() {
+            for (m in f.equipment) {
+                val place = FloatArray(16)
+                val normals = FloatArray(9)
+                for (i in 0..2) {
+                    m.axes[i].let { place[i * 4] = it.x.toFloat(); place[i * 4 + 1] = it.y.toFloat(); place[i * 4 + 2] = it.z.toFloat() }
+                    m.normals[i].let { normals[i * 3] = it.x.toFloat(); normals[i * 3 + 1] = it.y.toFloat(); normals[i * 3 + 2] = it.z.toFloat() }
+                }
+                place[15] = 1f
+                Matrix.multiplyMM(view, 0, f.camera.viewMatrix(m.position), 0, place, 0)
+                glUniformMatrix4fv(p["uView"], 1, false, view, 0)
+                glUniformMatrix3fv(p["uNormals"], 1, false, normals, 0)
+                drawMesh(m.mesh)
+            }
+        }
+        glEnable(GL_STENCIL_TEST)
+        glStencilFunc(GL_ALWAYS, 1, 0xFF)
+        glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE)
+        drawAll()
+        // The farthest depth, and a clean stencil for the trail
+        glStencilFunc(GL_EQUAL, 1, 0xFF)
+        glStencilOp(GL_KEEP, GL_KEEP, GL_ZERO)
+        glColorMask(false, false, false, false)
+        glDepthFunc(GL_ALWAYS)
+        glDepthRangef(1f, 1f)
+        drawAll()
+        glDepthRangef(0f, 1f)
+        glDepthFunc(GL_LEQUAL)
+        glColorMask(true, true, true, true)
+        glDisable(GL_STENCIL_TEST)
     }
 
     private fun drawOverlays(overlays: List<Overlay>) {
@@ -334,7 +382,7 @@ internal class GlRenderer(
             glDeleteBuffers(ids.size - 1, ids, 1)
         }
         meshes.entries.removeIf { (mesh, ids) ->
-            val used = f?.models?.mesh === mesh || f?.band?.mesh === mesh || terrains.any { it.mesh.ground === mesh || it.mesh.wall === mesh }
+            val used = f?.models?.mesh === mesh || f?.band?.mesh === mesh || f?.equipment.orEmpty().any { it.mesh === mesh } || terrains.any { it.mesh.ground === mesh || it.mesh.wall === mesh }
             (!used).also { if (it) free(ids) }
         }
         lines.entries.removeIf { (line, ids) -> (f?.trail?.geometry !== line && f?.ring?.geometry !== line).also { if (it) free(ids) } }

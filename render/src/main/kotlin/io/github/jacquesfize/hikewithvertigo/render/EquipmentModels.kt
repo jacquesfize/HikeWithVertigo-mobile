@@ -31,6 +31,8 @@ private const val STONE = 5
 
 /** Length of a model along the trail, metres. */
 internal const val MODEL_LENGTH = 14.0
+/** From afar a real footbridge would be invisible: on the overview, models never get shorter than this, dp. */
+internal const val MIN_MODEL = 46.0
 /** Posts go on below the ground, which is rarely flat. */
 private const val FOOT = -3.0
 
@@ -122,20 +124,24 @@ internal class EquipmentModels(
     val surface: HeightAt,
 )
 
-private class Item(var kind: Equipment, val index: Int, var span: BridgeSpan?, val signs: MutableList<Equipment>)
+/** Equipment of one place: one model, under the signs of all. */
+internal class Gear(var kind: Equipment, val index: Int, var span: BridgeSpan?, val signs: MutableList<Equipment>) {
+    /** Metres along the trail. A bridge has its real length. */
+    val length get() = span?.let { 2 * it.half } ?: MODEL_LENGTH
+}
 
-/** Stands the models at eye level on the ground, only those inside [area]. */
-internal fun placeEquipment(trek: TrekAnalysis, area: Bounds, terrain: HeightAt, origin: Vec3): EquipmentModels {
+/** The equipment of the trail, only what stands inside [area] when given. */
+internal fun gearOf(trek: TrekAnalysis, area: Bounds? = null): List<Gear> {
     val samples = trek.samples
-    val items = mutableListOf<Item>()
+    val list = mutableListOf<Gear>()
     for (m in equipmentMarks(equipmentStretches(samples, trek.metrics), samples)) {
         // A long bridge may start in the area and end far outside
         val range = if (m.kind.isBridge) m.start..m.end else m.index..m.index
-        if (range.none { area.holds(samples[it]) }) continue
+        if (area != null && range.none { area.holds(samples[it]) }) continue
         val span = if (m.kind.isBridge) bridgeSpan(samples, m.start, m.end) else null
         // Two models at one place would hide each other: the first stands for all, under every sign
-        val shared = if (m.stack > 0) items.find { it.index == m.index } else null
-        if (shared == null) items += Item(m.kind, m.index, span, mutableListOf(m.kind))
+        val shared = if (m.stack > 0) list.find { it.index == m.index } else null
+        if (shared == null) list += Gear(m.kind, m.index, span, mutableListOf(m.kind))
         else {
             shared.signs += m.kind
             // The trail needs its bridge, whatever else is there
@@ -145,53 +151,96 @@ internal fun placeEquipment(trek: TrekAnalysis, area: Bounds, terrain: HeightAt,
             }
         }
     }
-    val ground = overBridges(terrain, items.mapNotNull { it.span })
+    return list
+}
+
+/** Which way a model faces on the ground it was given. */
+private class Pose(gear: Gear, trek: TrekAnalysis, ground: HeightAt) {
+    private val span = gear.span
+    private val sample = trek.samples[gear.index]
+    private val height = { px: Double, py: Double -> ground.at(px, py).let { if (it.isNaN()) sample.ele else it } }
+    val heading: Point = span?.heading ?: headingAt(trek.samples, gear.index, 1)
+    private val x = span?.x ?: sample.x
+    private val y = span?.y ?: sample.y
+    private val half = gear.length / 2
+    private val low = along(-half * 0.99)
+    private val rise = along(half * 0.99) - low
+    private val tilted = LOOKS.getValue(gear.kind).tilted
+    val tilt = if (tilted) atan2(rise, 2 * half).coerceIn(-0.9, 0.9) else 0.0
+    // Ladders and rock faces are climbed: they lean on the higher side
+    val facing = atan2(heading.y, heading.x) + if (!tilted && rise < 0) PI else 0.0
+
+    private fun along(d: Double) = height(x + heading.x * d, y + heading.y * d)
+
+    /** The point of the ground it stands on, [aside] metres from the path. A bridge goes from bank to bank, even when the ground rises in between. */
+    fun foot(aside: Double): Vec3 = if (span != null) toWorld(x, y, low + rise / 2) else listOf(1, -1).map { side ->
+        val px = x + heading.y * aside * side
+        val py = y - heading.x * aside * side
+        toWorld(px, py, height(px, py))
+    }.maxBy { it.y } // Beside the path means on the higher side: the other one may be a void
+
+    fun turn(v: Vec3): Vec3 {
+        val raised = Vec3(v.x * cos(tilt) - v.y * sin(tilt), v.x * sin(tilt) + v.y * cos(tilt), v.z)
+        return Vec3(raised.x * cos(facing) + raised.z * sin(facing), raised.y, raised.z * cos(facing) - raised.x * sin(facing))
+    }
+}
+
+/** Stands the models at eye level on the ground, only those inside [area]. */
+internal fun placeEquipment(trek: TrekAnalysis, area: Bounds, terrain: HeightAt, origin: Vec3): EquipmentModels {
+    val list = gearOf(trek, area)
+    val ground = overBridges(terrain, list.mapNotNull { it.span })
     val mesh = MeshBuilder(origin)
     val signs = mutableListOf<Sign>()
-    for (item in items) {
-        val top = stand(item, trek, ground, mesh) ?: continue
-        item.signs.forEachIndexed { i, kind -> signs += Sign(kind, top, i) }
+    for (gear in list) {
+        val top = stand(gear, trek, ground, mesh) ?: continue
+        gear.signs.forEachIndexed { i, kind -> signs += Sign(kind, top, i) }
     }
     return EquipmentModels(mesh.takeIf { it.count > 0 }, signs, ground)
 }
 
 /** Adds one model to the mesh and tells where its sign floats. Null where no height is known. */
-private fun stand(item: Item, trek: TrekAnalysis, ground: HeightAt, mesh: MeshBuilder): Vec3? {
-    val look = LOOKS.getValue(item.kind)
-    val span = item.span
-    val sample = trek.samples[item.index]
-    val heading: Point = span?.heading ?: headingAt(trek.samples, item.index, 1)
-    val x = span?.x ?: sample.x
-    val y = span?.y ?: sample.y
-    val half = span?.half ?: (MODEL_LENGTH / 2)
-    fun height(px: Double, py: Double) = ground.at(px, py).let { if (it.isNaN()) sample.ele else it }
-    fun along(d: Double) = height(x + heading.x * d, y + heading.y * d)
-
-    val low = along(-half * 0.99)
-    val rise = along(half * 0.99) - low
-    val tilt = if (look.tilted) atan2(rise, 2 * half).coerceIn(-0.9, 0.9) else 0.0
-    // Ladders and rock faces are climbed: they lean on the higher side
-    val facing = atan2(heading.y, heading.x) + if (!look.tilted && rise < 0) PI else 0.0
-    // Beside the path means on the higher side: the other one may be a void
-    val foot = if (span != null) toWorld(x, y, low + rise / 2) else listOf(1, -1).map { side ->
-        val px = x + heading.y * look.aside * side
-        val py = y - heading.x * look.aside * side
-        toWorld(px, py, height(px, py))
-    }.maxBy { it.y }
-    if (!foot.y.isFinite() || !tilt.isFinite()) return null
+private fun stand(gear: Gear, trek: TrekAnalysis, ground: HeightAt, mesh: MeshBuilder): Vec3? {
+    val look = LOOKS.getValue(gear.kind)
+    val bridge = gear.span != null
+    val pose = Pose(gear, trek, ground)
+    val foot = pose.foot(look.aside)
+    if (!foot.y.isFinite() || !pose.tilt.isFinite()) return null
     // The deck lies just under the trail; on a slope it is thicker when measured vertically
-    val at = foot.copy(y = foot.y - look.deck * look.scale / cos(tilt) - if (span != null) 0.05 else 0.0)
+    val at = foot.copy(y = foot.y - look.deck * look.scale / cos(pose.tilt) - if (bridge) 0.05 else 0.0)
 
     val scale = look.scale
-    // A bridge has its real length
-    val stretch = if (span != null) max(1.0, scale * MODEL_LENGTH / (2 * half)) else scale
-    fun turn(v: Vec3): Vec3 {
-        val raised = Vec3(v.x * cos(tilt) - v.y * sin(tilt), v.x * sin(tilt) + v.y * cos(tilt), v.z)
-        return Vec3(raised.x * cos(facing) + raised.z * sin(facing), raised.y, raised.z * cos(facing) - raised.x * sin(facing))
-    }
+    val stretch = if (bridge) max(1.0, scale * MODEL_LENGTH / gear.length) else scale
     mesh.add(
-        buildModel(item.kind, if (span != null) 2 * half else MODEL_LENGTH),
-        { at + turn(Vec3(it.x * stretch, it.y * scale, it.z * scale)) }, { turn(Vec3(it.x / stretch, it.y / scale, it.z / scale)) },
+        buildModel(gear.kind, gear.length),
+        { at + pose.turn(Vec3(it.x * stretch, it.y * scale, it.z * scale)) }, { pose.turn(Vec3(it.x / stretch, it.y / scale, it.z / scale)) },
     )
     return at.copy(y = at.y + look.top * scale)
+}
+
+/** One model of the overview, whose size follows the camera. */
+internal class StandingModel(val gear: Gear, val mesh: MeshData, trek: TrekAnalysis, ground: HeightAt) {
+    private val look = LOOKS.getValue(gear.kind)
+    private val pose = Pose(gear, trek, ground)
+    /** On the trail itself, unlike at eye level: from afar, the trail is drawn over it. */
+    private val base = pose.foot(0.0).let { it.copy(y = it.y - look.deck / cos(pose.tilt) - if (gear.span != null) 0.05 else 0.0) }
+    val known get() = base.y.isFinite() && pose.tilt.isFinite()
+
+    private fun scale(camera: Camera) = max(1.0, MIN_MODEL * camera.unit((camera.position - base).length) / MODEL_LENGTH)
+
+    fun layer(camera: Camera): ModelLayer {
+        val scale = scale(camera)
+        // A bridge has its real length, unless it would be too small to see
+        val stretch = if (gear.span != null) max(1.0, scale * MODEL_LENGTH / gear.length) else scale
+        val axes = listOf(Vec3(1.0, 0.0, 0.0) to stretch, Vec3(0.0, 1.0, 0.0) to scale, Vec3(0.0, 0.0, 1.0) to scale)
+        return ModelLayer(mesh, base, axes.map { (axis, k) -> pose.turn(axis) * k }, axes.map { (axis, k) -> pose.turn(axis) * (1 / k) })
+    }
+
+    /** Where its signs float. */
+    fun top(camera: Camera) = base.copy(y = base.y + look.top * scale(camera))
+}
+
+/** The meshes of all models, those of the same shape sharing one. */
+internal fun buildModels(list: List<Gear>): Map<Gear, MeshData> {
+    val shapes = mutableMapOf<Pair<Equipment, Double>, MeshData>()
+    return list.associateWith { shapes.getOrPut(it.kind to it.length) { buildModel(it.kind, it.length).build() } }
 }

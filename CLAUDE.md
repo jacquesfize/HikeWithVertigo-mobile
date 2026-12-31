@@ -106,6 +106,7 @@ GPS and alerts:
 - Test memory on the API 26 emulator: an app gets 48 MB of heap there. Two 3D views are alive during a walk.
 - Compose may hold a removed view for long: free everything when detached.
 - Terrain is drawn by parts (`MeshPart`), only those the camera sees: at eye level this is what keeps the walk smooth.
+- Equipment models of the overview grow with the distance (`StandingModel`). Their depth is wiped once drawn, so that the trail passes over them.
 - A 3D view over another needs `setZOrderMediaOverlay`.
 
 Screens:

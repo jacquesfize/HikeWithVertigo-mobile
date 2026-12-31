@@ -119,12 +119,19 @@ layout(location = 1) in vec4 aNormal;
 uniform mat4 uView;
 uniform mat4 uProjection;
 uniform vec3 uColors[6];
+#ifdef PLACED
+uniform mat3 uNormals;
+#endif
 out vec3 vNormal;
 out float vAway;
 flat out vec3 vColor;
 $PULL
 void main() {
+#ifdef PLACED
+  vNormal = uNormals * aNormal.xyz;
+#else
   vNormal = aNormal.xyz;
+#endif
   vColor = uColors[int(aNormal.w * 32767.0 + 0.5)];
   vec4 seen = uView * vec4(aPosition, 1.0);
   vAway = -seen.z;
