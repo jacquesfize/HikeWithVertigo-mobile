@@ -11,7 +11,7 @@ class PlantsTest {
     private fun plant(kind: PlantKind, x: Double, y: Double) = Plant(kind, x, y, 10f, 4f, 1f)
 
     @Test fun shapesAreOneMetreHighAndLight() {
-        for ((kind, shapes) in PLANT_SHAPES) for ((shape, most) in listOf(shapes.first to 60, shapes.second to 14)) {
+        for ((kind, shapes) in PLANT_SHAPES) for ((shape, most) in listOf(shapes.first to 60, shapes.second to 24)) {
             assertTrue(shape.indices.limit() / 3 <= most, "$kind")
             val heights = (0 until shape.vertices.limit() step MeshData.STRIDE).map { shape.vertices.getFloat(it + 4) }
             val sides = (0 until shape.vertices.limit() step MeshData.STRIDE).map { shape.vertices.getFloat(it) }

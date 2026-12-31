@@ -37,7 +37,7 @@ internal val PLANT_SHAPES: Map<PlantKind, Pair<MeshData, MeshData>> by lazy {
             blob(Vec3(-0.14, 0.46, 0.1), Vec3(0.34, 0.22, 0.34), BALL, 2)
         } to shape {
             cone(-0.05, 0.5, 0.07, 3, TRUNK)
-            blob(Vec3(0.0, 0.6, 0.0), Vec3(0.5, 0.4, 0.5), GEM, 2)
+            blob(Vec3(0.0, 0.6, 0.0), Vec3(0.5, 0.4, 0.5), BALL, 2)
         }),
         PlantKind.SHRUB to (shape { blob(Vec3(0.0, 0.4, 0.0), Vec3(0.5, 0.6, 0.5), BALL, 3) } to
             shape { blob(Vec3(0.0, 0.4, 0.0), Vec3(0.5, 0.6, 0.5), GEM, 3) }),
