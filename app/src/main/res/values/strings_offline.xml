@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string name="offline_button">Hors ligne</string>
+    <string name="offline_button_saved">Hors ligne\u00a0: enregistrée</string>
+    <string name="offline_button_saving">Hors ligne\u00a0: %1$s</string>
+    <string name="offline_button_incomplete">Hors ligne\u00a0: incomplète</string>
+    <string name="offline_intro">Garde sur cet appareil le relief, le plan IGN et les photos de la randonnée affichée. De près, ce sont les passages trouvés avec vos réglages du moment et les trois sensibilités proposées. Le fond OpenStreetMap n’est pas enregistré\u00a0: il demande du réseau.</string>
+    <string name="offline_need_network">Retrouvez du réseau pour enregistrer cette randonnée.</string>
+    <string name="offline_estimating">Estimation de la taille…</string>
+    <string name="offline_estimate">Environ %1$s à télécharger.</string>
+    <string name="offline_size">%1$s\u00a0Mo</string>
+    <string name="offline_save">Enregistrer cette randonnée</string>
+    <string name="offline_list">Randonnées enregistrées</string>
+    <string name="offline_figures">%1$s, dont %2$s exposés avec les réglages d’alors</string>
+    <string name="offline_day">%1$s, %2$s</string>
+    <string name="offline_complete">Complète\u00a0: s’ouvre sans réseau</string>
+    <string name="offline_saving">Enregistrement en cours, %1$s</string>
+    <string name="offline_waiting">Pas encore complète\u00a0: le téléchargement reprendra seul, dès qu’il y aura du réseau.</string>
+    <plurals name="offline_missing">
+        <item quantity="one">Incomplète\u00a0: %1$d élément manque.</item>
+        <item quantity="many">Incomplète\u00a0: %1$d éléments manquent.</item>
+        <item quantity="other">Incomplète\u00a0: %1$d éléments manquent.</item>
+    </plurals>
+    <string name="offline_network">Des cartes n’ont pas pu être téléchargées. Reprenez avec une meilleure connexion.</string>
+    <string name="offline_storage">L’espace de stockage manque. Libérez de la place, puis réessayez.</string>
+    <string name="offline_open">Ouvrir</string>
+    <string name="offline_resume">Reprendre</string>
+    <string name="offline_cancel">Interrompre</string>
+    <string name="offline_remove">Supprimer</string>
+    <string name="offline_remove_title">Supprimer cette randonnée\u00a0?</string>
+    <string name="offline_remove_text">«\u00a0%1$s\u00a0» ne s’ouvrira plus sans réseau. Votre fichier d’origine n’est pas touché.</string>
+    <string name="offline_keep">Garder</string>
+</resources>

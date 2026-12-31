@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 TrekViewModel(
-                    AndroidDocuments(applicationContext), parts.loader, parts.scorer, parts.explainer, StoredTexts(applicationContext), createSavedStateHandle(),
+                    (application as HikeApplication).services.offline.documents(AndroidDocuments(applicationContext)), parts.loader, parts.scorer, parts.explainer, StoredTexts(applicationContext), createSavedStateHandle(),
                 )
             }
         }
