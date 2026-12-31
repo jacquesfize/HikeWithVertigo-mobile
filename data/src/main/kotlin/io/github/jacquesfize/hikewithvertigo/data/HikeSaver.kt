@@ -9,10 +9,12 @@ import io.github.jacquesfize.hikewithvertigo.core.PresetKey
 import io.github.jacquesfize.hikewithvertigo.core.TrekAnalysis
 import io.github.jacquesfize.hikewithvertigo.core.VertigoSettings
 import io.github.jacquesfize.hikewithvertigo.core.allAreas
+import io.github.jacquesfize.hikewithvertigo.core.fetchPlants
 import io.github.jacquesfize.hikewithvertigo.core.loadLattice
 import io.github.jacquesfize.hikewithvertigo.core.presetSettings
 import io.github.jacquesfize.hikewithvertigo.core.runAnalysis
 import io.github.jacquesfize.hikewithvertigo.core.scoreTrek
+import io.github.jacquesfize.hikewithvertigo.core.sectionArea
 import io.github.jacquesfize.hikewithvertigo.core.terrainChunks
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +60,7 @@ class HikeSaver(private val http: Http, private val hikes: SavedHikes, private v
         val pretend = Http("dry", { true }, dry, null, NO_NETWORK, Limits())
         val heights = NetworkHeights(pretend, SMALL_CACHE)
         for (chunk in terrainChunks(trek.samples)) loadLattice(heights, chunk.bounds, trek.origin, Analysis.TERRAIN_CELL)
-        fetchAreas(trek, settings, heights, MapTiles(pretend))
+        fetchAreas(trek, settings, heights, MapTiles(pretend), CoverTiles(pretend))
         val left = withContext(Dispatchers.IO) { dry.asked.filterKeys { !hikes.has(it) } }
         Estimate(dry.asked.size, left.values.sum())
     }
@@ -110,7 +112,7 @@ class HikeSaver(private val http: Http, private val hikes: SavedHikes, private v
         val trek = runAnalysis(GpxReader.parse(gpx.inputStream()), heights, source)
         // The sections would not be the right ones
         if (recorder.missing > 0) return false
-        fetchAreas(trek, settings, heights, MapTiles(recording))
+        fetchAreas(trek, settings, heights, MapTiles(recording), CoverTiles(recording))
         return trek.osmAvailable
     }
 
@@ -153,14 +155,19 @@ class HikeSaver(private val http: Http, private val hikes: SavedHikes, private v
 }
 
 /** What the views can load: the presets are one tap away, and each finds other sections. */
-internal fun savedAreas(trek: TrekAnalysis, settings: VertigoSettings): List<Area> =
-    allAreas(trek, (listOf(settings) + PresetKey.entries.map(::presetSettings)).flatMap { scoreTrek(trek, it).sections })
+internal fun savedAreas(trek: TrekAnalysis, settings: VertigoSettings): List<Area> = allAreas(trek, savedSections(trek, settings))
+
+private fun savedSections(trek: TrekAnalysis, settings: VertigoSettings) =
+    (listOf(settings) + PresetKey.entries.map(::presetSettings)).flatMap { scoreTrek(trek, it).sections }
 
 /** Failures are counted by the recorder. OpenStreetMap tiles are left out: their policy forbids it. */
-private suspend fun fetchAreas(trek: TrekAnalysis, settings: VertigoSettings, heights: HeightSource, tiles: MapTiles) {
+private suspend fun fetchAreas(trek: TrekAnalysis, settings: VertigoSettings, heights: HeightSource, tiles: MapTiles, cover: CoverTiles) {
+    // Trees are only shown up close
+    val close = savedSections(trek, settings).mapTo(HashSet()) { sectionArea(trek, it) }
     // One area at a time: each terrain needs a lot of memory
     for (area in savedAreas(trek, settings)) coroutineScope {
         launch { attempt { loadLattice(heights, area.bounds, trek.origin, area.cell) } }
+        if (area in close) launch { attempt { fetchPlants(heights, area.bounds, trek.origin) { z, x, y -> attempt { cover.fetch(z, x, y) } } } }
         for (layer in listOf(MapLayer.IGN, MapLayer.PHOTO)) launch { attempt { tiles.fetch(layer, area.bounds, trek.origin) } }
     }
 }

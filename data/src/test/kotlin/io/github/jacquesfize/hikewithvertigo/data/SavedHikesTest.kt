@@ -3,9 +3,11 @@ package io.github.jacquesfize.hikewithvertigo.data
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
 import io.github.jacquesfize.hikewithvertigo.core.TrekAnalysis
 import io.github.jacquesfize.hikewithvertigo.core.loadGrid
+import io.github.jacquesfize.hikewithvertigo.core.loadPlants
 import io.github.jacquesfize.hikewithvertigo.core.presetSettings
 import io.github.jacquesfize.hikewithvertigo.core.runAnalysis
 import io.github.jacquesfize.hikewithvertigo.core.scoreTrek
+import io.github.jacquesfize.hikewithvertigo.core.sectionArea
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -61,7 +63,8 @@ class SavedHikesTest {
     @Volatile private var most = Int.MAX_VALUE
     private val space = { if (answers().size >= most) 0L else ROOM }
     private val hikes = SavedHikes(root, space)
-    private val tile = png(256, 256) { _, _ -> 0x336699FF }
+    /** Also read as ground cover: bushes. */
+    private val tile = png(256, 256) { _, _ -> 0xB5C335FF }
     private var online = true
     /** Looks at a request before it is answered; an answer replaces the usual one. */
     private var before: (Asked) -> MockResponse? = { null }
@@ -109,6 +112,10 @@ class SavedHikesTest {
                 maps.load(layer, area.bounds, expected.origin, whole = true).recycle()
             }
             loadGrid(NetworkHeights(http()), area.bounds, expected.origin, area.cell)
+        }
+        for (section in scoreTrek(expected, presetSettings()).sections) {
+            val bounds = sectionArea(expected, section).bounds
+            assertTrue(loadPlants(NetworkHeights(http()), CoverTiles(http()), bounds, expected.origin, expected.samples).isNotEmpty())
         }
         assertEquals(before, web.asked.size)
         // As after a restart

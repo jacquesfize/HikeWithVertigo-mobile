@@ -29,13 +29,13 @@ private const val WORLD = 2 * PI * 6378137
 private const val TILE = 256
 /** Longest side of a map image. */
 private const val MAX_PIXELS = 2048
-private const val TILE_TIMEOUT = 15_000L
+internal const val TILE_TIMEOUT = 15_000L
 private val ABSENT = setOf(404)
 private val BACKGROUND = 0xFFE9EEF0.toInt()
 
-private fun wmts(layer: String, format: String) = { z: Int, x: Int, y: Int ->
+internal fun wmts(layer: String, format: String, matrices: String = "PM") = { z: Int, x: Int, y: Int ->
     "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=$layer&STYLE=normal&FORMAT=$format" +
-        "&TILEMATRIXSET=PM&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x"
+        "&TILEMATRIXSET=$matrices&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x"
 }
 
 private enum class TileSource(
@@ -130,7 +130,7 @@ class MapTiles(private val http: Http) {
     }
 }
 
-private fun readTile(bytes: ByteArray): Bitmap {
+internal fun readTile(bytes: ByteArray): Bitmap {
     val options = BitmapFactory.Options().apply { inScaled = false }
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: throw IOException("Unreadable map tile")
 }

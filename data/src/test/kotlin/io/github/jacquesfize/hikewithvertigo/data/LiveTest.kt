@@ -4,6 +4,8 @@ import io.github.jacquesfize.hikewithvertigo.core.Bounds
 import io.github.jacquesfize.hikewithvertigo.core.IgnModel
 import io.github.jacquesfize.hikewithvertigo.core.LonLat
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
+import io.github.jacquesfize.hikewithvertigo.core.PlantKind
+import io.github.jacquesfize.hikewithvertigo.core.loadPlants
 import io.github.jacquesfize.hikewithvertigo.core.mercatorX
 import io.github.jacquesfize.hikewithvertigo.core.mercatorY
 import io.github.jacquesfize.hikewithvertigo.core.presetSettings
@@ -64,6 +66,14 @@ class LiveTest {
             val image = MapTiles(http).load(layer, area, place, whole = true)
             println("LIVE $layer: ${image.width} x ${image.height}, middle ${Integer.toHexString(image.getPixel(image.width / 2, image.height / 2))}")
         }
+    }
+
+    /** Fails too when IGN changes the colours of its map. */
+    @Test fun plants() = runBlocking {
+        val forest = Bounds(300.0, -700.0, 500.0, -500.0)
+        val plants = loadPlants(NetworkHeights(http), CoverTiles(http), forest, place, emptyList())
+        println("LIVE plants: ${plants.groupBy { it.kind }.mapValues { (_, l) -> "${l.size} of ${l.minOf { it.height }} to ${l.maxOf { it.height }} m" }}")
+        assertTrue(plants.count { it.kind == PlantKind.CONIFER || it.kind == PlantKind.BROADLEAF } > 100)
     }
 
     @Test fun overpass() = runBlocking {
