@@ -9,6 +9,8 @@ import io.github.jacquesfize.hikewithvertigo.core.PresetKey
 import io.github.jacquesfize.hikewithvertigo.core.TrekAnalysis
 import io.github.jacquesfize.hikewithvertigo.core.VertigoSettings
 import io.github.jacquesfize.hikewithvertigo.core.allAreas
+import io.github.jacquesfize.hikewithvertigo.core.closeMapHelps
+import io.github.jacquesfize.hikewithvertigo.core.closeMaps
 import io.github.jacquesfize.hikewithvertigo.core.fetchPlants
 import io.github.jacquesfize.hikewithvertigo.core.loadLattice
 import io.github.jacquesfize.hikewithvertigo.core.presetSettings
@@ -168,7 +170,13 @@ private suspend fun fetchAreas(trek: TrekAnalysis, settings: VertigoSettings, he
     for (area in savedAreas(trek, settings)) coroutineScope {
         launch { attempt { loadLattice(heights, area.bounds, trek.origin, area.cell) } }
         if (area in close) launch { attempt { fetchPlants(heights, area.bounds, trek.origin) { z, x, y -> attempt { cover.fetch(z, x, y) } } } }
-        for (layer in listOf(MapLayer.IGN, MapLayer.PHOTO)) launch { attempt { tiles.fetch(layer, area.bounds, trek.origin) } }
+        for (layer in listOf(MapLayer.IGN, MapLayer.PHOTO)) launch {
+            attempt { tiles.fetch(layer, area.bounds, trek.origin) }
+            // One after the other: neighbours share most of their tiles
+            if (area in close && closeMapHelps(layer, area.bounds)) for (bounds in closeMaps(trek, area.bounds)) {
+                attempt { tiles.fetch(layer, bounds, trek.origin, close = true) }
+            }
+        }
     }
 }
 

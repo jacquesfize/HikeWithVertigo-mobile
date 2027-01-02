@@ -76,13 +76,16 @@ class DemoSource(var wait: Long = 300, /** 20 m deep, across the trail, for a br
     }
 
     /** One of each kind in turn, every 9 m. */
-    override suspend fun plants(bounds: Bounds, origin: LonLat, trail: List<TrackSample>): List<Plant> {
+    override suspend fun plants(bounds: Bounds, origin: LonLat, trail: List<TrackSample>, woods: Bounds?): List<Plant> {
+        val (bounds, near) = (woods ?: bounds) to bounds
         gardens++
         delay(wait)
         if (failPlants) error("plants asked to fail")
         return (floor(bounds.minX / 9).toInt()..floor(bounds.maxX / 9).toInt()).flatMap { i ->
             (floor(bounds.minY / 9).toInt()..floor(bounds.maxY / 9).toInt()).mapNotNull { j ->
                 val kind = PlantKind.entries[(i + 3 * j).mod(4)]
+                val small = kind == PlantKind.SHRUB || kind == PlantKind.ROCK
+                if (small && (i * 9.0 !in near.minX..near.maxX || j * 9.0 !in near.minY..near.maxY)) return@mapNotNull null
                 val height = when (kind) { PlantKind.CONIFER -> 13f; PlantKind.BROADLEAF -> 11f; PlantKind.SHRUB -> 1.2f; PlantKind.ROCK -> 0.8f }
                 val width = when (kind) { PlantKind.CONIFER -> 4.5f; PlantKind.BROADLEAF -> 6f; PlantKind.SHRUB -> 1.8f; PlantKind.ROCK -> 1.4f }
                 Plant(kind, i * 9.0, j * 9.0, height, width, (i * 7 + j * 3) % 6f).takeIf { abs(it.y - trailY(it.x)) > 6 }
@@ -91,7 +94,7 @@ class DemoSource(var wait: Long = 300, /** 20 m deep, across the trail, for a br
     }
 
     /** Checks of 100 m, the four sides by name, and the true line of the trail in pink. */
-    override suspend fun map(layer: MapLayer, bounds: Bounds, origin: LonLat, whole: Boolean): Bitmap {
+    override suspend fun map(layer: MapLayer, bounds: Bounds, origin: LonLat, whole: Boolean, close: Boolean): Bitmap {
         maps++
         delay(wait)
         if (failMap) error("map asked to fail")

@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import io.github.jacquesfize.hikewithvertigo.core.Bounds
 import io.github.jacquesfize.hikewithvertigo.core.LonLat
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
+import io.github.jacquesfize.hikewithvertigo.core.Plants
 import io.github.jacquesfize.hikewithvertigo.core.TrackSample
 import io.github.jacquesfize.hikewithvertigo.core.explainPoint
 import io.github.jacquesfize.hikewithvertigo.core.loadGrid
@@ -76,8 +77,11 @@ class Services(context: HikeApplication) {
 
     private val scene = object : SceneSource {
         override suspend fun terrain(bounds: Bounds, origin: LonLat, cellSize: Double) = loadGrid(heights, bounds, origin, cellSize)
-        override suspend fun map(layer: MapLayer, bounds: Bounds, origin: LonLat, whole: Boolean): Bitmap = tiles.load(layer, bounds, origin, whole)
-        override suspend fun plants(bounds: Bounds, origin: LonLat, trail: List<TrackSample>) = loadPlants(heights, cover, bounds, origin, trail)
+        override suspend fun map(layer: MapLayer, bounds: Bounds, origin: LonLat, whole: Boolean, close: Boolean): Bitmap =
+            tiles.load(layer, bounds, origin, whole, close)
+        override suspend fun plants(bounds: Bounds, origin: LonLat, trail: List<TrackSample>, woods: Bounds?) =
+            if (woods == null) loadPlants(heights, cover, bounds, origin, trail)
+            else loadPlants(heights, cover, bounds, origin, trail, Plants.MOST_WOODS, woods)
     }
 
     private val exports = Exports()

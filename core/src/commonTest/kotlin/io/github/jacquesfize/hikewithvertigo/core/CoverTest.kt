@@ -33,6 +33,17 @@ class CoverTest {
 
     private fun Plant.key() = listOf(kind, round(x * 100), round(y * 100), height)
 
+    @Test fun showsOnlyTreesInTheWiderArea() = runTest {
+        val wide = Bounds(-400.0, -400.0, 400.0, 400.0)
+        fun inside(p: Plant) = p.x in -101.0..101.0 && p.y in -101.0..101.0
+        val close = Bounds(-100.0, -100.0, 100.0, 100.0)
+        for (cover in listOf(Cover.BARE, Cover.SHRUB)) {
+            val low = loadPlants(Canopy(forest), all(cover), close, ORIGIN, emptyList(), 100_000, wide)
+            assertTrue(low.isNotEmpty() && low.all(::inside))
+        }
+        assertTrue(loadPlants(Canopy(forest), all(Cover.CONIFER), close, ORIGIN, emptyList(), 100_000, wide).any { !inside(it) })
+    }
+
     @Test fun readsTheColoursOfTheMap() {
         assertEquals(Cover.CONIFER, coverOf(0xFF126421.toInt()))
         // As published: off by one or two

@@ -211,6 +211,28 @@ class AreasTest {
         assertEquals(1000.0 / 500, sectionArea(trek, sections[0].copy(start = 0, end = 300)).cell)
     }
 
+    @Test fun centresTheSharpMapCloseToTheWalkerAndNeverPastAGap() {
+        for (i in trek.samples.indices) assertTrue(abs(closeMapCentre(trek.samples, i) - i) <= 5)
+        val split = trek.samples.mapIndexed { i, s -> s.copy(segment = if (i < 98) 0 else 1) }
+        assertEquals(97, closeMapCentre(split, 96))
+        assertEquals(100, closeMapCentre(split, 98))
+    }
+
+    @Test fun listsEverySharpMapOfAWalk() {
+        val block = sectionArea(trek, sections[0]).bounds
+        val maps = closeMaps(trek, block)
+        val inside = trek.samples.indices.filter { i -> trek.samples[i].let { it.x in block.minX..block.maxX && it.y in block.minY..block.maxY } }
+        assertTrue(inside.all { closeMapBounds(trek.samples[closeMapCentre(trek.samples, it)]) in maps })
+        assertEquals(maps.size, maps.toSet().size)
+        assertTrue(closeMapHelps(MapLayer.IGN, block))
+        assertFalse(closeMapHelps(MapLayer.PHOTO, stretchArea(0.0, 0.0).bounds))
+    }
+
+    @Test fun keepsTheWoodsAroundTheBlockWithinLimits() {
+        assertEquals(1250.0, woodsArea(stretchArea(0.0, 0.0).bounds).longestSide, 1e-6)
+        assertEquals(1400.0, woodsArea(Bounds(0.0, 0.0, 1000.0, 1000.0)).longestSide, 1e-6)
+    }
+
     @Test fun respectsTheTileBudgetAndTheZoomLimit() {
         assertTrue(planTiles(Bounds(650000.0, 5660000.0, 660000.0, 5668000.0), 4096, 19, 40).count <= 40)
         assertEquals(19, planTiles(Bounds(0.0, 0.0, 10.0, 10.0), 4096, 19, 40).z)

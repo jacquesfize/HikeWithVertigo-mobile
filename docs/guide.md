@@ -65,6 +65,9 @@ moment avec **Revenir à la carte**.
 
 Le bouton en haut à droite enlève les arbres et les rochers, qui peuvent cacher le vide.
 
+Sur le fond Photo, un grain est ajouté au sol tout près de vous, car la photo aérienne n'y a plus de détail. Il est
+inventé : ne vous y fiez pas pour juger le terrain. Sans réseau, les arbres lointains ne sont pas affichés.
+
 <p class="screens">
 <img src="images/fr/walk.webp" width="240" alt="Un passage vu à hauteur des yeux">
 </p>

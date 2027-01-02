@@ -15,7 +15,7 @@ For the detection method, map service pitfalls and design, read `web/CLAUDE.md` 
 | 3. Assembly: first usable version | done |
 | 4. In parallel: walk, exports, offline hikes, GPS and alerts | done |
 | 5. Finish | large text, news, user guide, panel hidden in landscape: done. Left: TalkBack and battery on a real phone, steep bends of the walk |
-| 6. Signed APK | done: v0.1.0 to v0.4.0 are on GitHub |
+| 6. Signed APK | done: v0.1.0 to v0.4.1 are on GitHub, v0.5.0 as a pre-release, which the app does not offer as an update |
 
 Update this table and the rest of this file with each step.
 
@@ -125,6 +125,16 @@ Trees and rocks (`Cover.kt` in `:core`, `CoverTiles.kt` in `:data`, `PlantModels
 - On the map they are drawn last and only where the stencil is 0, so that they never cover the trail. In the walk they
   hide what is behind them.
 - `FORMAT` was not raised for them: hikes saved before open offline without trees, rather than look incomplete.
+- The walk also shows trees alone in `woodsArea`, far past its block: they come second, only with 128 MB of heap, stand
+  on the coarse landscape, and are never saved offline (too many blocks).
+
+Ground of the walk (`sharpen` in `WalkView`, `Grain.kt`):
+- A sharp map of 400 m follows the walker, over the picture of the block. Its centres are a few fixed samples
+  (`closeMapCentre`), so that `HikeSaver` asks for the same tiles. It fails without a message, and older saved hikes do without it.
+- Up close the IGN plan is asked for at zoom 18 instead of 17: sharper writing, but no hillshading, so the shader takes the
+  light and shade of the map below. Never zoom 19: it is a map of land parcels, where paths nearly vanish.
+- The grain on photos is invented. Keep it a colour only: moving the ground would falsify the drop and bury the trail.
+- Shaders can be checked without a phone: WebGL 2 in Chromium compiles the same language.
 
 3D and memory:
 - Test memory on the API 26 emulator: an app gets 48 MB of heap there. Two 3D views are alive during a walk.

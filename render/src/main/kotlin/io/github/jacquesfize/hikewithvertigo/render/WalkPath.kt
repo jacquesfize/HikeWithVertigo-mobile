@@ -73,6 +73,9 @@ internal class WalkPath(
     val owner: IntArray,
     private val eyes: DoubleArray, private val headings: DoubleArray, private val pitches: DoubleArray,
 ) {
+    /** Sample of the trail at this distance, metres. */
+    fun sampleAt(dist: Double) = owner[(((dist - from) / (to - from)).coerceIn(0.0, 1.0) * (xs.size - 1)).roundToInt()]
+
     /** Pose at this distance along the trail, in metres. */
     fun at(dist: Double): WalkPose {
         val p = ((dist - from) / (to - from)).coerceIn(0.0, 1.0) * (xs.size - 1)

@@ -205,6 +205,10 @@
     <string name="news_changed_text">Quand vous avez réglé un critère vous-même, la carte et «\u00a0Démarrer la rando\u00a0» le rappellent, car le nombre de passages détectés en dépend.</string>
     <string name="news_back_title">Votre randonnée reste ouverte</string>
     <string name="news_back_text">Le bouton Retour du téléphone ne ferme plus la randonnée affichée.</string>
+    <string name="news_ground_title">Un sol plus net dans la vue à pied</string>
+    <string name="news_ground_text">Les noms et les sentiers du Plan IGN se lisent mieux. Sur la photo, un grain inventé s’ajoute au sol tout près de vous\u00a0: ne vous y fiez pas pour juger le terrain. Pour une randonnée déjà enregistrée, supprimez-la puis enregistrez-la à nouveau pour garder cette netteté sans réseau.</string>
+    <string name="news_woods_title">Des arbres visibles de plus loin</string>
+    <string name="news_woods_text">Dans la vue à pied, la forêt s’étend plus loin autour de vous, si votre téléphone a assez de mémoire et que vous avez du réseau.</string>
 
     <string name="menu_open">Menu</string>
     <string name="menu_close">Fermer le menu</string>

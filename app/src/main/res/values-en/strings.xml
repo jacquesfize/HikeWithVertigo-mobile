@@ -194,6 +194,10 @@
     <string name="news_changed_text">When you have adjusted a factor yourself, the map and “Start the hike” remind you, because the number of sections detected depends on it.</string>
     <string name="news_back_title">Your hike stays open</string>
     <string name="news_back_text">The Back button of the phone no longer closes the hike on screen.</string>
+    <string name="news_ground_title">Sharper ground when walking a section</string>
+    <string name="news_ground_text">Names and paths of the IGN map are easier to read. On the photo, invented grain is added to the ground right around you: do not rely on it to judge the terrain. For a hike already saved, delete it and save it again to keep this sharpness without network.</string>
+    <string name="news_woods_title">Trees seen from farther away</string>
+    <string name="news_woods_text">When you see a section on foot, the forest reaches farther around you, if your phone has enough memory and you have network.</string>
 
     <string name="menu_open">Menu</string>
     <string name="menu_close">Close the menu</string>

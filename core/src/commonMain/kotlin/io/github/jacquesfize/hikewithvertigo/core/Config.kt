@@ -119,6 +119,8 @@ object Plants {
     const val CLEAR_LEAVES = 1.0
     /** Most of them in one view. Those far from the trail go first. */
     const val MOST = 8_000
+    /** The same when trees are also shown far around a walk. */
+    const val MOST_WOODS = 20_000
 }
 
 /** Position on the trail and alerts during a hike. The web app has neither: all own calibration. */
