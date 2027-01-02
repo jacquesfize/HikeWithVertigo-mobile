@@ -50,7 +50,7 @@ void main() {
 }
 """
 
-/** Variants: MAP (picture draped), CUT (area left out), WALL (sides of the block). */
+/** Variants: MAP (picture draped), CLOSE (a sharper one over it), GRAIN (fine detail up close), CUT (area left out), WALL (sides of the block). */
 internal const val TERRAIN_FRAGMENT = """$COMMON$LIGHT
 in vec3 vGround;
 in vec3 vNormal;
@@ -64,6 +64,36 @@ uniform float uContours;
 uniform vec3 uMist;
 uniform vec2 uFog;
 out vec4 color;
+
+#ifdef CLOSE
+uniform vec2 uSize;
+uniform sampler2D uSharp;
+/** North-west corner and size, in the metres of the mesh. */
+uniform vec4 uSharpArea;
+
+/** Brightness around a place, over about 20 m. [size]: metres covered by the picture. */
+float brightness(sampler2D picture, vec2 at, float size) {
+  return dot(toLight(textureLod(picture, at, log2(20.0 * float(textureSize(picture, 0).x) / size)).rgb), vec3(0.2126, 0.7152, 0.0722));
+}
+#endif
+#ifdef GRAIN
+uniform sampler2D uGrain;
+/** From the metres of the mesh to those of the world, or the grain would jump from one block to the next. */
+uniform vec3 uWorld;
+
+// Invented, so kept faint: it only keeps the photo from looking blurred at one's feet, and says nothing of the real ground.
+// Seen from the three sides, as a picture laid from above is drawn out on cliffs.
+float grain(vec3 normal) {
+  vec3 at = (vGround + uWorld) / $GRAIN_SIZE.0;
+  vec3 side = normal * normal;
+  side *= side;
+  side /= side.x + side.y + side.z;
+  float fine = side.y * texture(uGrain, at.xz).r + side.x * texture(uGrain, at.zy).r + side.z * texture(uGrain, at.xy).r;
+  // Stronger here and weaker there, over a longer way: the same picture again and again would show
+  float strength = 0.5 + texture(uGrain, at.xz / 11.0).r;
+  return 1.0 + 0.65 * (fine - 0.5) * strength * (1.0 - smoothstep(20.0, 70.0, vAway));
+}
+#endif
 
 // Drawn from the height of each pixel: the lines keep the same width at any distance and need no geometry.
 // Where they would touch each other, on cliffs or far away, they fade out rather than fill the slope.
@@ -95,6 +125,16 @@ void main() {
   vec3 ink = vec3(0.13, 0.05, 0.015);
 #ifdef MAP
   vec3 ground = toLight(texture(uMap, vUv).rgb);
+#ifdef CLOSE
+  vec2 sharpAt = (vGround.xz - uSharpArea.xy) / uSharpArea.zw;
+  vec2 rim = min(sharpAt, 1.0 - sharpAt);
+  // The close plan of IGN has no hillshading: it takes the light and shade of the map below, or it would show as a white square
+  float shade = clamp(brightness(uMap, vUv, uSize.x) / max(brightness(uSharp, sharpAt, uSharpArea.z), 0.01), 0.3, 1.5);
+  ground = mix(ground, toLight(texture(uSharp, sharpAt).rgb) * shade, smoothstep(0.0, 0.12, min(rim.x, rim.y)));
+#endif
+#ifdef GRAIN
+  ground *= grain(normalize(vNormal));
+#endif
   // Light lines over dark forests; a blurred copy of the map keeps each line in one colour
   float around = dot(toLight(texture(uMap, vUv, 5.0).rgb), vec3(0.2126, 0.7152, 0.0722));
   ink = mix(vec3(0.9, 0.82, 0.66), ink, smoothstep(0.08, 0.14, around));

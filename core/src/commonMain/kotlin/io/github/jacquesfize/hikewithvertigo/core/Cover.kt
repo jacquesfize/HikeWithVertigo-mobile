@@ -79,11 +79,14 @@ suspend fun fetchPlants(heights: HeightSource, bounds: Bounds, origin: LonLat, t
 /**
  * What stands inside the bounds. As for the terrain, only whole blocks and standard tiles are asked for. The same place
  * always gets the same trees, whatever the bounds: nothing jumps when one area replaces another.
+ * [woods]: a wider area around the bounds, where only trees are wanted.
  */
 suspend fun loadPlants(
-    heights: HeightSource, cover: CoverSource, bounds: Bounds, origin: LonLat, trail: List<TrackSample>, most: Int = Plants.MOST,
+    heights: HeightSource, cover: CoverSource, bounds: Bounds, origin: LonLat, trail: List<TrackSample>,
+    most: Int = Plants.MOST, woods: Bounds = bounds,
 ): List<Plant> = withContext(Dispatchers.Default) {
-    val m = toMercatorBounds(bounds, origin)
+    val m = toMercatorBounds(woods, origin)
+    val close = toMercatorBounds(bounds, origin)
     val tiles = coroutineScope {
         coverTiles(m).map { (x, y) -> async { (x to y) to cover.coverTile(Plants.COVER_ZOOM, x, y) } }.awaitAll()
     }.toMap()
@@ -101,10 +104,10 @@ suspend fun loadPlants(
     val found = lattice.eachBlock { west, north, area ->
         val block = PlantBlock(lattice.cell, lattice.block, west, north, localScale(origin), ::coverAt)
         // Most high mountain has nothing to measure
-        if (block.grows(m)) block.canopy = heights.ignBlock(IgnModel.CANOPY, area, lattice.block, lattice.block)
-        block.place(m, origin)
+        if (block.grows(m, close)) block.canopy = heights.ignBlock(IgnModel.CANOPY, area, lattice.block, lattice.block)
+        block.place(m, close, origin)
     }.flatten()
-    keepClear(found, trail, bounds, most)
+    keepClear(found, trail, woods, most)
 }
 
 private class PlantBlock(
@@ -120,7 +123,12 @@ private class PlantBlock(
     private fun columns(m: Bounds) = max(0, ceil(m.minX / cell - 0.5).toInt() - west)..<min(size, ceil(m.maxX / cell - 0.5).toInt() - west)
     private fun rows(m: Bounds) = max(0, north - ceil(m.maxY / cell - 0.5).toInt())..<min(size, north - ceil(m.minY / cell - 0.5).toInt())
 
-    fun grows(m: Bounds) = rows(m).any { r -> columns(m).any { c -> cover(c, r) in GROWING } }
+    /** Away from [close], only trees are wanted. */
+    private fun wanted(cover: Cover, column: Int, row: Int, close: Bounds) = cover != Cover.OTHER &&
+        (cover in TREES || (x(column) in close.minX..close.maxX && y(row) in close.minY..close.maxY))
+
+    fun grows(m: Bounds, close: Bounds) =
+        rows(m).any { r -> columns(m).any { c -> cover(c, r).let { it != Cover.BARE && wanted(it, c, r, close) } } }
 
     /** A number from 0 to 1 that only depends on the place in the world. */
     private fun chance(column: Int, row: Int, salt: Int): Double {
@@ -166,11 +174,12 @@ private class PlantBlock(
         }
     }
 
-    fun place(m: Bounds, origin: LonLat): List<Plant> = buildList {
+    fun place(m: Bounds, close: Bounds, origin: LonLat): List<Plant> = buildList {
         val ox = mercatorX(origin.lon)
         val oy = mercatorY(origin.lat)
         for (r in rows(m)) for (c in columns(m)) {
             val cover = cover(c, r)
+            if (!wanted(cover, c, r, close)) continue
             val height = heightOf(cover, c, r) ?: continue
             val kind = when (cover) {
                 Cover.CONIFER -> PlantKind.CONIFER
@@ -192,7 +201,7 @@ private class PlantBlock(
     }
 
     private companion object {
-        val GROWING = setOf(Cover.CONIFER, Cover.BROADLEAF, Cover.SHRUB)
+        val TREES = setOf(Cover.CONIFER, Cover.BROADLEAF)
     }
 }
 

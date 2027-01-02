@@ -25,7 +25,12 @@ internal class TerrainLayer(
     val relief: Float,
     /** Not drawn there: a finer terrain covers it. */
     val hole: Bounds? = null,
+    /** Drawn over [image]. */
+    val close: CloseMap? = null,
 )
+
+/** A sharper map of a smaller place, melting into the other one at its borders. */
+internal class CloseMap(val image: MapImage, val bounds: Bounds)
 
 internal class TrailLayer(val geometry: TrailGeometry, val runs: List<Run>, /** Pieces with a dark outline. */ val outlined: Run?)
 
@@ -78,6 +83,8 @@ internal class Frame(
     /** Shading of [equipment], 0-1. */
     val equipmentRelief: Float = 0f,
     val plants: PlantLayer? = null,
+    /** Adds fine grain to the ground at the feet of the camera, where photos have no detail left. */
+    val grain: Boolean = false,
 )
 
 /** Strength of the shading: photos and maps already carry some of their own. */

@@ -2,6 +2,7 @@ package io.github.jacquesfize.hikewithvertigo.data
 
 import io.github.jacquesfize.hikewithvertigo.core.MapLayer
 import io.github.jacquesfize.hikewithvertigo.core.TrekAnalysis
+import io.github.jacquesfize.hikewithvertigo.core.closeMaps
 import io.github.jacquesfize.hikewithvertigo.core.loadGrid
 import io.github.jacquesfize.hikewithvertigo.core.loadPlants
 import io.github.jacquesfize.hikewithvertigo.core.presetSettings
@@ -115,6 +116,7 @@ class SavedHikesTest {
         }
         for (section in scoreTrek(expected, presetSettings()).sections) {
             val bounds = sectionArea(expected, section).bounds
+            for (sharp in closeMaps(expected, bounds)) maps.load(MapLayer.IGN, sharp, expected.origin, whole = true, close = true).recycle()
             assertTrue(loadPlants(NetworkHeights(http()), CoverTiles(http()), bounds, expected.origin, expected.samples).isNotEmpty())
         }
         assertEquals(before, web.asked.size)

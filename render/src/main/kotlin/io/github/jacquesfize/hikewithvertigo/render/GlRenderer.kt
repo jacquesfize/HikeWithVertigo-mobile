@@ -31,7 +31,7 @@ private const val MAX_PICTURES = 120
 private const val MAX_ANISOTROPY = 0x84FF
 private const val ANISOTROPY = 0x84FE
 /** Beyond this distance plants get their simple shape, metres. */
-private const val PLANT_NEAR = 110.0
+private const val PLANT_NEAR = 160.0
 /** Their facets need stronger light than the ground, whose map has shadows of its own. */
 private const val PLANT_RELIEF = 0.7f
 
@@ -56,6 +56,7 @@ internal class GlRenderer(
     private val plants = IdentityHashMap<PlantField, Int>()
     private val pictures = mutableMapOf<String, Int>()
     private var emptyArray = 0
+    private var grain = 0
     private var width = 1
     private var height = 1
     private var maxTexture = 2048
@@ -84,6 +85,7 @@ internal class GlRenderer(
         maps.clear()
         plants.clear()
         pictures.clear()
+        grain = 0
     }
 
     internal val holds get() = meshes.size + plants.size
@@ -209,6 +211,7 @@ internal class GlRenderer(
         val mesh = t.mesh
         val view = f.camera.viewMatrix(mesh.origin)
         val map = t.image?.let(::mapTexture)
+        val sharp = if (map != null) t.close?.let { mapTexture(it.image) } else null
         val b = mesh.bounds
 
         fun use(vararg variants: String): Program {
@@ -222,12 +225,34 @@ internal class GlRenderer(
             return p
         }
 
-        val p = use(*listOfNotNull("MAP".takeIf { map != null }, "CUT".takeIf { t.hole != null }).toTypedArray())
+        val p = use(*listOfNotNull(
+            "MAP".takeIf { map != null }, "CLOSE".takeIf { sharp != null }, "GRAIN".takeIf { map != null && f.grain }, "CUT".takeIf { t.hole != null },
+        ).toTypedArray())
         if (map != null) {
             glActiveTexture(GL_TEXTURE0)
             glBindTexture(GL_TEXTURE_2D, map)
             glUniform1i(p["uMap"], 0)
         }
+        if (sharp != null) t.close?.bounds?.let {
+            glActiveTexture(GL_TEXTURE1)
+            glBindTexture(GL_TEXTURE_2D, sharp)
+            glUniform1i(p["uSharp"], 1)
+            val o = mesh.origin
+            glUniform4f(
+                p["uSharpArea"], (it.minX - o.x).toFloat(), (-it.maxY - o.z).toFloat(), (it.maxX - it.minX).toFloat(), (it.maxY - it.minY).toFloat(),
+            )
+        }
+        if (map != null && f.grain) {
+            glActiveTexture(GL_TEXTURE2)
+            if (grain == 0) grain = grainTexture()
+            glBindTexture(GL_TEXTURE_2D, grain)
+            glUniform1i(p["uGrain"], 2)
+            val o = mesh.origin
+            // Only the remainder: large numbers would lose the centimetres
+            glUniform3f(p["uWorld"], o.x.mod(GRAIN_PERIOD).toFloat(), o.y.toFloat(), o.z.mod(GRAIN_PERIOD).toFloat())
+        }
+        // Where the pictures are uploaded
+        glActiveTexture(GL_TEXTURE0)
         t.hole?.let {
             val o = mesh.origin
             glUniform4f(
@@ -451,7 +476,7 @@ internal class GlRenderer(
         }
         lines.entries.removeIf { (line, ids) -> (f?.trail?.geometry !== line && f?.ring?.geometry !== line).also { if (it) free(ids) } }
         maps.entries.removeIf { (image, id) ->
-            terrains.none { it.image === image }.also { if (it) glDeleteTextures(1, intArrayOf(id), 0) }
+            terrains.none { it.image === image || it.close?.image === image }.also { if (it) glDeleteTextures(1, intArrayOf(id), 0) }
         }
         plants.entries.removeIf { (field, id) -> (f?.plants?.field !== field).also { if (it) glDeleteBuffers(1, intArrayOf(id), 0) } }
         if (pictures.size > MAX_PICTURES) {
@@ -494,6 +519,19 @@ internal class GlRenderer(
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        return id[0]
+    }
+
+    private fun grainTexture(): Int {
+        val id = IntArray(1)
+        glGenTextures(1, id, 0)
+        glBindTexture(GL_TEXTURE_2D, id[0])
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, GRAIN_PIXELS, GRAIN_PIXELS, 0, GL_RED, GL_UNSIGNED_BYTE, grainPicture())
+        // Far away it comes down to its average, which changes nothing: no flicker
+        glGenerateMipmap(GL_TEXTURE_2D)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        if (anisotropy > 1) glTexParameterf(GL_TEXTURE_2D, ANISOTROPY, anisotropy)
         return id[0]
     }
 

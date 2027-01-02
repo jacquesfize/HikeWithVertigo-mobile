@@ -21,10 +21,14 @@ import io.github.jacquesfize.hikewithvertigo.core.ScoredTrek
 import io.github.jacquesfize.hikewithvertigo.core.Section
 import io.github.jacquesfize.hikewithvertigo.core.TrackSample
 import io.github.jacquesfize.hikewithvertigo.core.TrekAnalysis
+import io.github.jacquesfize.hikewithvertigo.core.closeMapBounds
+import io.github.jacquesfize.hikewithvertigo.core.closeMapCentre
+import io.github.jacquesfize.hikewithvertigo.core.closeMapHelps
 import io.github.jacquesfize.hikewithvertigo.core.pad
 import io.github.jacquesfize.hikewithvertigo.core.sectionArea
 import io.github.jacquesfize.hikewithvertigo.core.stretchArea
 import io.github.jacquesfize.hikewithvertigo.core.surroundingsArea
+import io.github.jacquesfize.hikewithvertigo.core.woodsArea
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -34,6 +38,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
@@ -47,6 +52,10 @@ private const val FAR_REACH = 800.0
 private const val SHORTEST = 500L
 /** A finger is wider than a sign, dp. */
 private const val SIGN_TOUCH = 24.0
+/** The sharp map moves once the walker is this many samples (about 10 m each) from its centre: a little more than half way to the next one. */
+private const val SHARP_REACH = 7
+/** Trees beyond the block need heap for a moment. Small phones, which give an app 48 MB in all, do without them. */
+private const val WOODS_HEAP = 128L * 1024 * 1024
 
 /**
  * Eye-level view starting on one section, on terrain as fine as the source allows. Loads when attached to a
@@ -67,6 +76,9 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
     /** Coarse landscape around the walker, centred on x and y, fitted around each new block. */
     private class Far(val x: Double, val y: Double, val grid: HeightGrid, val mesh: TerrainMesh, val image: MapImage? = null, val layer: MapLayer? = null)
 
+    /** Sharp map around sample [centre]. */
+    private class Sharp(val centre: Int, val layer: MapLayer, val map: CloseMap)
+
     private val density = resources.displayMetrics.density
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private val flick = ViewConfiguration.get(context).scaledMinimumFlingVelocity
@@ -77,6 +89,8 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
     private val jobs = Jobs(MainScope()) { busy = it; tellLoading() }
     /** Scenery: neither its loading nor its failure is worth telling. */
     private val planting = Jobs(MainScope()) {}
+    /** Silent too: without it the map is only less sharp. */
+    private val sharpening = Jobs(MainScope()) {}
     private val timer = Handler(Looper.getMainLooper())
 
     private var shown: Shown? = null
@@ -87,6 +101,9 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
     /** Last view, kept while the terrain of another place loads. */
     private var frozen: Camera? = null
     private var far: Far? = null
+    private var sharp: Sharp? = null
+    /** The last one asked for, so that one that failed is not asked for at every step. */
+    private var sharpAsked: Pair<Int, MapLayer>? = null
     private var plantsShown = false
     /** Those of the block before stay until the new ones come: they are the same where both overlap. */
     private var plants: PlantField? = null
@@ -103,6 +120,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
         override fun onFrame(dt: Double): Boolean {
             if (walker.advance(dt)) {
                 if (walker.direction != 0) lookAhead(walker.direction)
+                sharpen()
                 tellLoading()
                 giveUp()
                 report()
@@ -118,6 +136,11 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
                 block?.image = null
                 loadImage()
             }
+            if (sharp?.map?.image === image) {
+                sharp = null
+                sharpAsked = null
+                sharpen()
+            }
             far?.let {
                 if (it.image !== image) return
                 far = Far(it.x, it.y, it.grid, it.mesh)
@@ -132,6 +155,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
     internal val dist get() = walker.dist
     internal val camera get() = view()
     internal val tellsPictures get() = block?.image != null && far?.image != null
+    internal val sharpAt get() = sharp?.map?.bounds
     internal val planted3d get() = plants?.count ?: 0
     internal val signs get() = block?.equipment?.signs.orEmpty()
 
@@ -157,6 +181,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
         if (layer == this.layer) return
         this.layer = layer
         loadImage()
+        sharpen()
         loadSurroundings()
     }
 
@@ -203,6 +228,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
                 walker.arrive(samples, path)
             }
             walker.standAt(dist)
+            sharpen()
             report()
             redraw()
         } else {
@@ -217,6 +243,8 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
     override fun retry() {
         if (failed) return load()
         if (imageFailed) loadImage()
+        if (sharp == null) sharpAsked = null
+        sharpen()
         if (aheadFailed) {
             aheadFailed = false
             for (direction in listOf(1, -1)) if (walker.left(direction) == 0.0) lookAhead(direction)
@@ -295,6 +323,9 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
         jobs.cancelAll()
         planting.cancelAll()
         plants = null
+        sharpening.cancelAll()
+        sharp = null
+        sharpAsked = null
         timer.removeCallbacksAndMessages(null)
         walker.leave(walker.dist)
         walker.playing = false
@@ -359,6 +390,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
             redraw()
             loadSurroundings()
             loadImage()
+            sharpen()
             loadPlants()
         }
     }
@@ -388,6 +420,26 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
         }) {
             target.image = picture(wanted, target.grid, trek)
             target.layer = wanted
+            redraw()
+        }
+    }
+
+    /** Keeps a sharp map under the walker. The last one stays until the next has come. */
+    private fun sharpen() {
+        val trek = shown?.trek ?: return
+        val path = walker.path ?: return
+        val inner = block?.grid?.bounds ?: return
+        if (!closeMapHelps(layer, inner)) return
+        val at = path.sampleAt(walker.dist)
+        val asked = sharpAsked
+        if (asked != null && asked.second == layer && abs(asked.first - at) <= SHARP_REACH && trek.samples[asked.first].segment == trek.samples[at].segment) return
+        val wanted = layer
+        val centre = closeMapCentre(trek.samples, at)
+        sharpAsked = centre to wanted
+        sharpening.run("sharp") {
+            val bounds = closeMapBounds(trek.samples[centre])
+            val image = MapImage(withContext(Dispatchers.Default) { source.map(wanted, bounds, trek.origin, whole = true, close = true) })
+            sharp = Sharp(centre, wanted, CloseMap(image, bounds))
             redraw()
         }
     }
@@ -424,15 +476,30 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
         val trek = shown?.trek ?: return
         val target = block ?: return
         if (!plantsShown) return
+        // Those of the block before reach over this one: dropping them would make the far ones blink
+        val wide = Runtime.getRuntime().maxMemory() >= WOODS_HEAP
+        var older = plants != null
         planting.run("plants", onError = {
-            plants = null
+            if (older) plants = null
             redraw()
         }) {
-            plants = withContext(Dispatchers.Default) {
-                val ground = HeightAt { x, y -> sampleHeight(target.grid, x, y) }
-                buildPlants(source.plants(target.grid.bounds, trek.origin, trek.samples), ground, target.mesh.origin)
+            suspend fun plant(landscape: HeightGrid?) {
+                val bounds = target.grid.bounds
+                val next = withContext(Dispatchers.Default) {
+                    val woods = landscape?.let { woodsArea(bounds) }
+                    buildPlants(source.plants(bounds, trek.origin, trek.samples, woods), Ground(landscape, target.grid), target.mesh.origin)
+                }
+                plants = next
+                older = false
+                redraw()
             }
-            redraw()
+            if (!older || !wide) plant(null)
+            if (!wide) return@run
+            // Distant trees stand on the distant landscape
+            while (far == null && jobs.active("surroundings")) delay(200)
+            val done = far?.let { orNull { plant(it.grid) } }
+            // Offline only those of the block are saved
+            if (done == null && older) plant(null)
         }
     }
 
@@ -490,6 +557,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
             redraw()
             // The map may have been changed, or still have been on the way
             if (!imageFailed && next.layer != layer) loadImage()
+            sharpen()
             loadSurroundings()
             loadPlants()
         }
@@ -498,6 +566,9 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
     private suspend fun <T> orNull(work: suspend () -> T): T? = try {
         work()
     } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
+        null
+    } catch (e: OutOfMemoryError) {
         currentCoroutineContext().ensureActive()
         null
     }
@@ -628,7 +699,12 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
         val view = view() ?: frozen ?: return null
         // One light for both terrains, or their border would show
         val relief = relief(near.layer)
-        val terrains = listOfNotNull(TerrainLayer(near.mesh, near.image, relief), far?.let { TerrainLayer(it.mesh, it.image, relief) })
+        // It reaches over both terrains
+        val close = sharp?.takeIf { it.layer == near.layer }?.map
+        val terrains = listOfNotNull(
+            TerrainLayer(near.mesh, near.image, relief, close = close), // While the map changes, the landscape may still wear the other one
+            far?.let { TerrainLayer(it.mesh, it.image, relief, close = close?.takeIf { _ -> it.layer == near.layer }) },
+        )
         val signs = near.equipment.signs.map {
             Sprite(Pictures.equipment(it.kind), it.position, SIGN * density, SIGN * density, SIGN * (0.5f + it.stack * SIGN_STEP) * density)
         }
@@ -637,7 +713,7 @@ class WalkView(context: Context, private val source: SceneSource) : FrameLayout(
             view, terrains, null, signs, 0f, 300.0, 6000.0, density,
             models = near.models?.let { ColorLayer(it, origin, MODEL_COLORS, relief) }, band = near.band?.let { ColorLayer(it, origin, LEVEL_COLORS) },
             plants = plants?.let { PlantLayer(it, 1f, behindTrail = false) },
-            overlays = arrows()?.shapes(walker.moving).orEmpty(),
+            overlays = arrows()?.shapes(walker.moving).orEmpty(), grain = near.layer == MapLayer.PHOTO,
         )
     }
 }

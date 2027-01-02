@@ -88,7 +88,12 @@ class WalkViewTest {
     @Test fun walksAmongPlants() {
         picture("bare")
         main { walk.setPlants(true) }
-        until("plants") { walk.planted3d > 0 }
+        var close = 0
+        until("plants") { walk.planted3d.also { close = it } > 0 }
+        // Distant trees come later, and only where there is memory for them
+        if (Runtime.getRuntime().maxMemory() >= 128L * 1024 * 1024) {
+            until("distant trees") { walk.planted3d > close }
+        }
         picture("plants")
         val before = main { walk.planted3d }
         Thread.sleep(1000)
@@ -103,6 +108,24 @@ class WalkViewTest {
         assertTrue("freed", main { walk.holds } < held)
         activity.source.failPlants = true
         main { walk.setPlants(true) }
+        Thread.sleep(1000)
+        assertTrue(main { activity.events.none { "error" in it } })
+    }
+
+    @Test fun laysASharpMapAroundTheWalker() {
+        // The block of this section is short: its photo is as fine as it gets
+        main { walk.setLayer(MapLayer.IGN) }
+        until("sharp map") { walk.sharpAt != null }
+        val first = main { walk.sharpAt }
+        val maps = activity.source.maps
+        main { walk.seek(section.startDist + 20) }
+        Thread.sleep(1000)
+        assertEquals("a few steps load nothing", maps, activity.source.maps)
+        picture("sharp")
+        main { walk.seek(section.endDist) }
+        until("the map follows") { walk.sharpAt != first }
+        // Without it the walk goes on, and nothing is said
+        main { activity.source.failMap = true; walk.seek(section.startDist) }
         Thread.sleep(1000)
         assertTrue(main { activity.events.none { "error" in it } })
     }

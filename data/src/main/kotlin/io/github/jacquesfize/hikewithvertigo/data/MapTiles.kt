@@ -44,9 +44,11 @@ private enum class TileSource(
     /** Most tiles for one image; the zoom drops until it fits. */
     val maxTiles: Int,
     val limit: (Limits) -> Semaphore,
+    /** Deepest zoom of a map seen from a few metres. At 19 the plan of IGN shows land parcels, and its paths nearly vanish. */
+    val closeZoom: Int = maxZoom,
 ) {
     // Above 17 the plan has no hillshading any more: bare slopes would turn plain white
-    IGN(wmts("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png"), 17, 120, Limits::ignMaps),
+    IGN(wmts("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png"), 17, 120, Limits::ignMaps, closeZoom = 18),
     PHOTO(wmts("ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg"), 19, 120, Limits::ignMaps),
     OSM({ z, x, y -> "https://tile.openstreetmap.org/$z/$x/$y.png" }, 19, 40, Limits::osmTiles),
 }
@@ -63,11 +65,12 @@ class MapTiles(private val http: Http) {
     /**
      * Draws the tiles covering the bounds on one image whose edges match them exactly (top = north).
      * Missing tiles leave gaps, unless [whole] is asked for. Throws when nothing, or not the whole, could be loaded.
+     * [close]: to be seen from a few metres.
      */
-    suspend fun load(layer: MapLayer, bounds: Bounds, origin: LonLat, whole: Boolean = false): Bitmap = withContext(Dispatchers.Default) {
+    suspend fun load(layer: MapLayer, bounds: Bounds, origin: LonLat, whole: Boolean = false, close: Boolean = false): Bitmap = withContext(Dispatchers.Default) {
         val m = toMercatorBounds(bounds, origin)
         val source = layer.source
-        val plan = planTiles(m, MAX_PIXELS, source.maxZoom, source.maxTiles)
+        val plan = planTiles(m, MAX_PIXELS, if (close) source.closeZoom else source.maxZoom, source.maxTiles)
         val spanX = m.maxX - m.minX
         val spanY = m.maxY - m.minY
         // Never larger than what the tiles can fill
@@ -103,10 +106,10 @@ class MapTiles(private val http: Http) {
      * Requests the tiles [load] would draw, so that a recorder keeps them; failures are told to the recorder only.
      * Refuses OpenStreetMap, whose policy forbids it.
      */
-    suspend fun fetch(layer: MapLayer, bounds: Bounds, origin: LonLat) {
+    suspend fun fetch(layer: MapLayer, bounds: Bounds, origin: LonLat, close: Boolean = false) {
         require(layer != MapLayer.OSM) { "OpenStreetMap tiles must not be downloaded in advance" }
         val source = layer.source
-        val plan = planTiles(toMercatorBounds(bounds, origin), MAX_PIXELS, source.maxZoom, source.maxTiles)
+        val plan = planTiles(toMercatorBounds(bounds, origin), MAX_PIXELS, if (close) source.closeZoom else source.maxZoom, source.maxTiles)
         eachTile(source, plan) { x, y -> tileOrParent(source, plan.z, x, y).first.recycle() }
     }
 

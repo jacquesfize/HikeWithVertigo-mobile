@@ -18,10 +18,10 @@ import io.github.jacquesfize.hikewithvertigo.core.TrekAnalysis
 interface SceneSource {
     /** Heights resampled to exactly these bounds. */
     suspend fun terrain(bounds: Bounds, origin: LonLat, cellSize: Double): HeightGrid
-    /** Map picture whose edges match the bounds exactly (top = north). With [whole], fails rather than leave gaps. */
-    suspend fun map(layer: MapLayer, bounds: Bounds, origin: LonLat, whole: Boolean = false): Bitmap
-    /** Trees, bushes and rocks inside these bounds, away from the trail. Empty where nothing is known. */
-    suspend fun plants(bounds: Bounds, origin: LonLat, trail: List<TrackSample>): List<Plant>
+    /** Map picture whose edges match the bounds exactly (top = north). With [whole], fails rather than leave gaps. [close]: seen from a few metres. */
+    suspend fun map(layer: MapLayer, bounds: Bounds, origin: LonLat, whole: Boolean = false, close: Boolean = false): Bitmap
+    /** Trees, bushes and rocks inside these bounds, away from the trail, and trees alone in [woods], a wider area. Empty where nothing is known. */
+    suspend fun plants(bounds: Bounds, origin: LonLat, trail: List<TrackSample>, woods: Bounds? = null): List<Plant>
 }
 
 enum class SceneError { TERRAIN, TILES, GRAPHICS }

@@ -63,6 +63,9 @@ time with **Back to the map**.
 
 The button at the top right removes the trees and rocks, which may hide the drop.
 
+On the Photo base map, grain is added to the ground right around you, because the aerial photo has no detail left there.
+It is invented: do not rely on it to judge the terrain. Without network, distant trees are not shown.
+
 <p class="screens">
 <img src="../images/en/walk.webp" width="240" alt="A section seen at eye level">
 </p>
